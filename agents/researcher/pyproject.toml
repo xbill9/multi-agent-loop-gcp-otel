@@ -1,0 +1,39 @@
+[project]
+name = "researcher-builder-agent"
+version = "0.1.0"
+description = "Researcher microservice agent"
+requires-python = ">=3.11"
+dependencies = [
+    "google-adk[otel]>=2.16.1",
+    "opentelemetry-resourcedetector-gcp>=1.14.0",
+    "opentelemetry-instrumentation-fastapi>=0.67b1",
+    "opentelemetry-instrumentation-httpx>=0.67b1",
+    "opentelemetry-instrumentation-logging>=0.67b1",
+    "opentelemetry-exporter-otlp-proto-http>=1.46.1",
+    "opentelemetry-sdk>=1.46.1",
+    "google-genai>=3.9.0",
+    "a2a-sdk[http-server]>=1.3.1",
+    "fastapi>=0.165.0",
+    "uvicorn>=0.54.0",
+    "google-cloud-logging>=3.17.1",
+]
+
+[[tool.uv.index]]
+name = "pypi"
+url = "https://pypi.org/simple"
+default = true
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+packages = ["app"]
+
+# google-adk 2.16.1 caps opentelemetry-api and -sdk at 1.45.2; the services run on
+# the latest release.
+[tool.uv]
+override-dependencies = [
+    "opentelemetry-api>=1.46.1",
+    "opentelemetry-sdk>=1.46.1",
+]

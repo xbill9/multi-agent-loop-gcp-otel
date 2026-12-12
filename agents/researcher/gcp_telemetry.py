@@ -1,0 +1,1 @@
+../../shared/gcp_telemetry.py
