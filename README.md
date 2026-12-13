@@ -25,6 +25,10 @@ Three settings that are not defaults:
 - **a2a-sdk's own tracing is off** (`OTEL_INSTRUMENTATION_A2A_SDK_ENABLED=false`). It traces its event queue: about 300 of a run's 500 spans. The httpx and FastAPI spans already show each A2A call. Set it to `true` to see them.
 - **Message content is not captured**, the OpenTelemetry default. Set `OTEL_INSTRUMENTATION_GENAI_CAPTURE_MESSAGE_CONTENT=EVENT_ONLY` to put prompts and responses in the GenAI event logs.
 
+## Experiment: what the content builder needs
+
+`BUILDER_HISTORY=final` sends the content builder only the request, the last research and the last verdict instead of every round. Measured in [experiments/builder-history](experiments/builder-history/README.md): it halves the builder's input tokens on two-round runs and loses the first round's fundamentals, so the default stays `full`.
+
 ## Run it locally
 
 Needs Python 3.11 or later, gcloud with application default credentials (`gcloud auth application-default login`), and Vertex AI and the Telemetry API (`telemetry.googleapis.com`) enabled in the project.

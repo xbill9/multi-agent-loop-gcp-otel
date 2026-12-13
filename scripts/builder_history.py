@@ -88,7 +88,8 @@ def run_spans(session, api, trace_id):
                    and s["labels"].get("gen_ai.agent.name") == "content_builder" for s in spans):
                 return spans
         time.sleep(10)
-    raise SystemExit(f"trace {trace_id} has no content_builder generate_content span")
+    print(f"trace {trace_id}: no content_builder generate_content span after 2 minutes", file=sys.stderr)
+    return None
 
 
 def summarize_trace(spans):
@@ -126,8 +127,11 @@ def live(args):
         for run in runs:
             trace_id = by_topic.get(run["topic"])
             record = {"mode": args.mode, **run, "trace_id": trace_id}
-            if trace_id:
-                record.update(summarize_trace(run_spans(session, api, trace_id)))
+            spans = run_spans(session, api, trace_id) if trace_id else None
+            if spans:
+                record.update(summarize_trace(spans))
+            else:
+                record["missing_spans"] = True
             f.write(json.dumps(record) + "\n")
             print(f"{args.mode:5s} {run['topic'][:28]:28s} {run['seconds']:6.1f}s rounds={record.get('research_rounds')} "
                   f"builder_in={record.get('builder_input_tokens')} out={record.get('builder_output_tokens')} course={len(run['course'])}")
@@ -209,7 +213,10 @@ def judge(args):
     from google import genai
 
     client = genai.Client()
-    out = OUT / "judge.jsonl"
+    # --reference final: the judge sees only the last research round. Biased: a
+    # course built from both rounds is marked down for round-one material the
+    # judge was never shown. --reference full shows every round (the fair test).
+    out = OUT / ("judge.jsonl" if args.reference == "final" else "judge-fullref.jsonl")
     done = {(r["trace_id"], r["rep"], r["order"]) for r in map(json.loads, out.open())} if out.exists() else set()
     replays = [json.loads(line) for line in (OUT / "replay.jsonl").open()]
     pairs = collections.defaultdict(dict)
@@ -219,7 +226,7 @@ def judge(args):
     for (trace_id, rep), courses in sorted(pairs.items()):
         if set(courses) != {"full", "final"}:
             continue
-        research = "\n\n".join(captures[trace_id]["final"])
+        research = "\n\n".join(captures[trace_id][args.reference])
         for order in ("full_first", "final_first"):
             if (trace_id, rep, order) in done:
                 continue
@@ -232,7 +239,7 @@ def judge(args):
             verdict = json.loads(response.text)
             letter = verdict["winner"]
             winner = "tie" if letter == "tie" else (("full" if letter == "A" else "final") if order == "full_first" else ("final" if letter == "A" else "full"))
-            record = {"trace_id": trace_id, "rep": rep, "order": order, "model": JUDGE_MODEL,
+            record = {"trace_id": trace_id, "rep": rep, "order": order, "model": JUDGE_MODEL, "reference": args.reference,
                       "letter": letter, "winner": winner, "reason": verdict.get("reason", "")}
             with out.open("a") as f:
                 f.write(json.dumps(record) + "\n")
@@ -276,7 +283,11 @@ def report(args):
         path = OUT / f"live-{mode}.jsonl"
         if not path.exists():
             continue
-        runs = [json.loads(line) for line in path.open() if json.loads(line).get("trace_id")]
+        records = [json.loads(line) for line in path.open()]
+        runs = [r for r in records if r.get("trace_id") and not r.get("missing_spans")]
+        missing = [r["topic"] for r in records if r.get("missing_spans") or not r.get("trace_id")]
+        if missing:
+            say(f"{mode}: runs without content_builder spans in Cloud Trace, left out: {missing}")
         say(f"\n## live runs, BUILDER_HISTORY={mode}: {len(runs)}")
         for rounds in sorted({r["research_rounds"] for r in runs}):
             group = [r for r in runs if r["research_rounds"] == rounds]
@@ -304,6 +315,12 @@ def report(args):
                 f"  course chars full {statistics.median(len(r['course']) for r in v['full']):.0f} final {statistics.median(len(r['course']) for r in v['final']):.0f}"
                 f"  H2 full {statistics.median(h2_count(r['course']) for r in v['full'])} final {statistics.median(h2_count(r['course']) for r in v['final'])}")
         say(f"input token cut per message: min {min(cut):.1f}% max {max(cut):.1f}% median {statistics.median(cut):.1f}%")
+        extra = collections.defaultdict(list)
+        for v in cases.values():
+            extra[v["full"][0]["research_rounds"]].append(
+                statistics.median(r["input_tokens"] for r in v["full"]) - statistics.median(r["input_tokens"] for r in v["final"]))
+        for rounds, values in sorted(extra.items()):
+            say(f"extra builder input tokens with full history, {rounds} rounds: min {min(values):.0f} max {max(values):.0f}")
         say(f"output tokens final/full per message: min {min(out_ratio):.2f} max {max(out_ratio):.2f}")
         spread = [max(r['input_tokens'] for r in v[x]) - min(r['input_tokens'] for r in v[x]) for v in cases.values() for x in v]
         say(f"input token spread across reps of one message: max {max(spread)}")
@@ -313,12 +330,15 @@ def report(args):
             say("replayed full vs live builder input tokens (same message): "
                 + ", ".join(f"{a:.0f}/{b}" for a, b in matched))
 
-    path = OUT / "judge.jsonl"
-    if path.exists():
+    for name, label in (("judge-fullref.jsonl", "judge shown every research round (fair)"),
+                        ("judge.jsonl", "judge shown only the last research round (biased toward final)")):
+        path = OUT / name
+        if not path.exists():
+            continue
         verdicts = [json.loads(line) for line in path.open()]
         counts = collections.Counter(v["winner"] for v in verdicts)
         n = len(verdicts)
-        say(f"\n## judge ({verdicts[0]['model']}): {n} verdicts on {n // 2} course pairs, each pair asked in both orders")
+        say(f"\n## {label}, {verdicts[0]['model']}: {n} verdicts on {n // 2} course pairs, each pair asked in both orders")
         for k in ("full", "final", "tie"):
             lo, hi = wilson(counts[k], n)
             say(f"{k:5s} {counts[k]:3d} of {n}  ({100 * counts[k] / n:.1f}%, 95% Wilson {lo:.1f}-{hi:.1f}%)")
@@ -343,7 +363,8 @@ def main():
     p = sub.add_parser("replay")
     p.add_argument("--reps", type=int, default=3)
     p.add_argument("--jobs", type=int, default=6)
-    sub.add_parser("judge")
+    p = sub.add_parser("judge")
+    p.add_argument("--reference", choices=["final", "full"], default="full")
     sub.add_parser("report")
     args = parser.parse_args()
     OUT.mkdir(parents=True, exist_ok=True)
