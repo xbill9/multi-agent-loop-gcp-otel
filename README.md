@@ -43,6 +43,21 @@ make down
 
 Off Google Cloud the resource has no location, and Cloud Monitoring refuses points without one ("Unrecognized region or location"), so `run_local.sh` sets `cloud.region=us-central1`. On Cloud Run the resource detector supplies it.
 
+## See it: demo, viewer and dashboard
+
+```bash
+make dashboard    # create or update the Cloud Monitoring dashboard "ADK course creator (OpenTelemetry)"
+make demo         # send TOPIC=Curling, wait for its trace, print the waterfall, tokens per agent, its logs and links
+make viewer       # http://localhost:8080: the same, in a browser
+```
+
+All three read the telemetry back from Google Cloud with application default credentials, and share one list of panels in [observe/gcp.py](observe/gcp.py), so the dashboard and the viewer chart the same PromQL queries.
+
+- **Trace id up front.** `make demo` and the viewer send the request with a W3C `traceparent` carrying a fresh trace id. The web app's FastAPI instrumentation continues it, so the run's trace is known before it starts; then they poll Cloud Trace until every span has arrived.
+- **Viewer** ([observe/server.py](observe/server.py)): type a topic and watch it stream, then the run's waterfall from Cloud Trace (click a span for its attributes, including the `builder.*` sizes, and its log lines), the log lines written under the trace from Cloud Logging, the metric panels from Cloud Monitoring with a table view, and the last three hours of runs, including runs started from the course creator's own UI. `APP_URL` or `--app` points it at a deployed web app.
+- **Dashboard** ([observe/dashboard.py](observe/dashboard.py), JSON in [observe/dashboard.json](observe/dashboard.json)): Gemini input and output tokens per agent, agent runs, Gemini call latency p95, courses built, course run duration p50 and p95, and a logs panel on `adk-otel`.
+- **Log lines** carry the bare trace id in `trace`. Cloud Logging returns empty pages for a trace filter with no time bound, so the query starts a minute before the trace.
+
 ## Deploy to Cloud Run
 
 ```bash

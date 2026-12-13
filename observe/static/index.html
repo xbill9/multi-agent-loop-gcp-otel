@@ -1,0 +1,330 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Course creator telemetry</title>
+<style>
+.viz-root {
+  color-scheme: light;
+  --surface-0: #f6f6f4; --surface-1: #ffffff; --border: #e2e2de; --grid: #ececea;
+  --text-primary: #191919; --text-secondary: #666666; --accent: #257de0;
+  --s-researcher: #257de0; --s-judge: #f47230; --s-content_builder: #00b894;
+  --s-orchestrator: #f2a600; --s-web: #ee7fac;
+  --s1: #257de0; --s2: #f47230; --s3: #00b894;
+  --sev-warn: #b86e00; --sev-error: #c62828;
+}
+@media (prefers-color-scheme: dark) {
+  :root:where(:not([data-theme="light"])) .viz-root {
+    color-scheme: dark;
+    --surface-0: #111111; --surface-1: #191919; --border: #2e2e2e; --grid: #262626;
+    --text-primary: #efefef; --text-secondary: #9c9c9c; --accent: #338ced;
+    --s-researcher: #338ced; --s-judge: #e76624; --s-content_builder: #00a888;
+    --s-orchestrator: #d28e05; --s-web: #e24d8b;
+    --s1: #338ced; --s2: #e76624; --s3: #00a888;
+    --sev-warn: #e0a030; --sev-error: #ef6b6b;
+  }
+}
+* { box-sizing: border-box; }
+body { margin: 0; font: 14px/1.45 system-ui, -apple-system, "Segoe UI", sans-serif; }
+.viz-root { background: var(--surface-0); color: var(--text-primary); min-height: 100vh; padding: 20px 24px 40px; }
+h1 { font-size: 20px; margin: 0 0 2px; }
+h2 { font-size: 15px; margin: 0 0 10px; }
+.sub, .muted { color: var(--text-secondary); }
+a { color: var(--accent); }
+.card { background: var(--surface-1); border: 1px solid var(--border); border-radius: 8px; padding: 14px 16px; margin-top: 16px; }
+.row { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+input[type=text] { font: inherit; padding: 7px 10px; border: 1px solid var(--border); border-radius: 6px; width: 280px; background: var(--surface-1); color: var(--text-primary); }
+button, select { font: inherit; padding: 7px 14px; border-radius: 6px; border: 1px solid var(--border); background: var(--surface-1); color: var(--text-primary); cursor: pointer; }
+button.primary { background: var(--accent); border-color: var(--accent); color: #fff; }
+button:disabled { opacity: .5; cursor: default; }
+.progress { font-family: ui-monospace, monospace; font-size: 12.5px; max-height: 170px; overflow: auto; margin-top: 10px; white-space: pre-wrap; }
+.tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 10px; margin-bottom: 14px; }
+.tile { border: 1px solid var(--border); border-radius: 6px; padding: 8px 12px; }
+.tile .v { font-size: 22px; font-weight: 600; font-variant-numeric: tabular-nums; }
+.tile .k { font-size: 12px; color: var(--text-secondary); }
+.legend { display: flex; gap: 14px; flex-wrap: wrap; font-size: 12px; color: var(--text-secondary); margin: 4px 0 8px; }
+.sw { display: inline-block; width: 10px; height: 10px; border-radius: 2px; margin-right: 5px; vertical-align: -1px; }
+.wf { font-size: 12px; }
+.wf-row { display: grid; grid-template-columns: minmax(260px, 38%) 1fr 64px; align-items: center; gap: 8px; padding: 1px 4px; border-radius: 4px; cursor: pointer; }
+.wf-row:hover, .wf-row.sel { background: var(--grid); }
+.wf-name { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.wf-svc { color: var(--text-secondary); }
+.wf-track { position: relative; height: 14px; }
+.wf-bar { position: absolute; top: 2px; height: 10px; border-radius: 2px; min-width: 2px; }
+.wf-dur { text-align: right; font-variant-numeric: tabular-nums; color: var(--text-secondary); }
+.detail { font-family: ui-monospace, monospace; font-size: 12px; margin-top: 10px; white-space: pre-wrap; }
+table { border-collapse: collapse; width: 100%; font-size: 12px; }
+th, td { text-align: left; padding: 3px 8px; border-bottom: 1px solid var(--grid); vertical-align: top; }
+th { color: var(--text-secondary); font-weight: 500; }
+td.num { text-align: right; font-variant-numeric: tabular-nums; }
+tr.hl td { background: var(--grid); }
+.logs { max-height: 340px; overflow: auto; }
+.sev-WARNING { color: var(--sev-warn); } .sev-ERROR, .sev-CRITICAL { color: var(--sev-error); }
+.charts { display: grid; grid-template-columns: repeat(auto-fit, minmax(420px, 1fr)); gap: 16px; }
+.chart { position: relative; }
+.chart h3 { font-size: 13px; margin: 0; font-weight: 600; }
+.chart svg { width: 100%; height: auto; display: block; overflow: visible; }
+.axis text { fill: var(--text-secondary); font-size: 10.5px; }
+.gridline { stroke: var(--grid); }
+.tip { position: absolute; pointer-events: none; background: var(--surface-1); border: 1px solid var(--border); border-radius: 6px; padding: 6px 9px; font-size: 12px; box-shadow: 0 2px 8px rgba(0,0,0,.12); display: none; white-space: nowrap; z-index: 2; }
+.tip b { font-variant-numeric: tabular-nums; }
+.traces td { cursor: pointer; }
+.hidden { display: none; }
+</style>
+</head>
+<body>
+<div class="viz-root">
+  <h1>Course creator telemetry</h1>
+  <div class="sub" id="meta">loading…</div>
+
+  <div class="card">
+    <h2>1. Run a topic</h2>
+    <div class="row">
+      <input type="text" id="topic" value="Curling" aria-label="Topic">
+      <button class="primary" id="go">Create course</button>
+      <span class="muted" id="status"></span>
+    </div>
+    <div class="progress" id="progress"></div>
+  </div>
+
+  <div class="card">
+    <div class="row" style="justify-content: space-between">
+      <h2 style="margin:0">2. Trace <span class="muted" id="traceid"></span></h2>
+      <span id="tracelinks"></span>
+    </div>
+    <div id="trace" class="muted" style="margin-top:10px">Run a topic, or pick a recent run below.</div>
+  </div>
+
+  <div class="card">
+    <h2>3. Logs written under this trace <span class="muted" id="logcount"></span></h2>
+    <div class="logs" id="logs"><span class="muted">No trace selected.</span></div>
+  </div>
+
+  <div class="card">
+    <div class="row" style="justify-content: space-between">
+      <h2 style="margin:0">4. Metrics <span class="muted">(Cloud Monitoring, same queries as the dashboard)</span></h2>
+      <div class="row">
+        <select id="hours" aria-label="Time range">
+          <option value="1">last hour</option><option value="6" selected>last 6 hours</option>
+          <option value="24">last 24 hours</option><option value="72">last 3 days</option>
+        </select>
+        <button id="tableview">Table view</button>
+        <button id="refresh">Refresh</button>
+      </div>
+    </div>
+    <div id="metrics" class="muted" style="margin-top:10px">loading…</div>
+  </div>
+
+  <div class="card">
+    <div class="row" style="justify-content: space-between">
+      <h2 style="margin:0">Recent runs <span class="muted">(Cloud Trace, last 3 hours)</span></h2>
+      <button id="reloadtraces">Reload</button>
+    </div>
+    <div id="traces" style="margin-top:10px" class="muted">loading…</div>
+  </div>
+</div>
+
+<script>
+const $ = (id) => document.getElementById(id);
+const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({"&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;"}[c]));
+const fmt = (n, d = 0) => Number(n).toLocaleString(undefined, {maximumFractionDigits: d, minimumFractionDigits: d});
+let CONFIG = null, LOGS = [], METRICS = null, TABLE = false;
+
+async function getJSON(url, opts) {
+  const r = await fetch(url, opts);
+  if (!r.ok) throw new Error(`${r.status} ${await r.text()}`);
+  return r.json();
+}
+
+async function init() {
+  CONFIG = await getJSON("/api/config");
+  const dash = CONFIG.dashboard_url ? `<a href="${CONFIG.dashboard_url}" target="_blank">Cloud Monitoring dashboard</a>` : "dashboard not created (make dashboard)";
+  $("meta").innerHTML = `project <b>${esc(CONFIG.project)}</b> · app ${esc(CONFIG.app_url)} · ${dash} · <a href="${CONFIG.traces_url}" target="_blank">Trace explorer</a>`;
+  loadTraces(); loadMetrics();
+}
+
+// ---- run ----
+$("go").onclick = async () => {
+  const topic = $("topic").value.trim(); if (!topic) return;
+  $("go").disabled = true; $("progress").textContent = "";
+  const t0 = performance.now(), el = () => ((performance.now() - t0) / 1000).toFixed(1).padStart(6) + "s  ";
+  const log = (s) => { $("progress").textContent += s + "\n"; $("progress").scrollTop = 1e9; };
+  let traceId = null, last = "";
+  try {
+    const r = await fetch("/api/run", {method: "POST", headers: {"Content-Type": "application/json"}, body: JSON.stringify({topic})});
+    const reader = r.body.getReader(), dec = new TextDecoder(); let buf = "";
+    for (;;) {
+      const {value, done} = await reader.read(); if (done) break;
+      buf += dec.decode(value, {stream: true});
+      let i; while ((i = buf.indexOf("\n")) >= 0) {
+        const line = buf.slice(0, i); buf = buf.slice(i + 1); if (!line.trim()) continue;
+        const ev = JSON.parse(line);
+        if (ev.type === "trace") { traceId = ev.trace_id; $("status").textContent = `trace ${traceId}`; log(el() + "trace id " + traceId); }
+        else if (ev.type === "progress") { if (ev.text !== last) log(el() + ev.text); last = ev.text; }
+        else if (ev.type === "result") log(el() + `course: ${ev.text.length} characters\n         ${ev.text.slice(0, 160).replace(/\n/g, " ")}`);
+        else if (ev.type === "error") log(el() + "error: " + ev.text);
+      }
+    }
+    if (traceId) {
+      log(el() + "waiting for every span to reach Cloud Trace…");
+      $("status").textContent = "waiting for spans…";
+      await showTrace(traceId, true);
+      log(el() + "trace loaded");
+      loadTraces(); loadMetrics();
+    }
+  } catch (e) { log("error: " + e.message); }
+  $("status").textContent = ""; $("go").disabled = false;
+};
+
+// ---- trace ----
+async function showTrace(id, wait = false) {
+  $("traceid").textContent = id;
+  $("trace").innerHTML = '<span class="muted">loading spans from Cloud Trace…</span>';
+  let t;
+  try { t = await getJSON(`/api/trace/${id}?wait=${wait}`); }
+  catch (e) { $("trace").innerHTML = `<span class="muted">${esc(e.message)}</span>`; return; }
+  $("tracelinks").innerHTML = `<a href="${t.trace_url}" target="_blank">open in Cloud Trace</a> · <a href="${t.logs_url}" target="_blank">logs in Cloud Logging</a>`;
+  const s = t.summary, total = s.seconds || 1;
+  const agents = ["researcher", "judge", "content_builder"];
+  let h = `<div class="tiles">
+    <div class="tile"><div class="v">${fmt(s.seconds, 1)} s</div><div class="k">end to end</div></div>
+    <div class="tile"><div class="v">${s.research_rounds}</div><div class="k">research rounds</div></div>
+    <div class="tile"><div class="v">${s.gemini_calls}</div><div class="k">Gemini calls</div></div>
+    <div class="tile"><div class="v">${fmt(s.input_tokens)}</div><div class="k">input tokens</div></div>
+    <div class="tile"><div class="v">${fmt(s.output_tokens)}</div><div class="k">output tokens</div></div>
+    <div class="tile"><div class="v">${s.spans}</div><div class="k">spans, ${Object.keys(s.services).length} services</div></div></div>`;
+  h += `<table style="max-width:520px;margin-bottom:12px"><tr><th>agent</th><th class="num">input tokens</th><th class="num">output tokens</th></tr>` +
+    agents.map((a) => `<tr><td><span class="sw" style="background:var(--s-${a})"></span>${a}</td><td class="num">${fmt(s.tokens_by_agent[a].input)}</td><td class="num">${fmt(s.tokens_by_agent[a].output)}</td></tr>`).join("") + "</table>";
+  h += `<div class="row" style="justify-content:space-between"><div class="legend">` +
+    CONFIG.services.map((x) => `<span><span class="sw" style="background:var(--s-${x})"></span>${x}</span>`).join("") +
+    `</div><label class="muted" style="font-size:12px"><input type="checkbox" id="allspans"> show HTTP spans</label></div><div class="wf" id="wf"></div><div class="detail" id="spandetail"></div>`;
+  $("trace").innerHTML = h;
+  const draw = () => {
+    const all = $("allspans").checked;
+    const rows = t.rows.filter((r) => all || r.depth === 0 || /^(invoke_agent|generate_content|execute_tool|invoke_workflow)/.test(r.name));
+    $("wf").innerHTML = rows.map((r) => {
+      const left = r.start / total * 100, width = Math.max(r.seconds / total * 100, 0.2);
+      const tok = r.input_tokens ? ` · ${fmt(r.input_tokens)}→${fmt(r.output_tokens)} tok` : "";
+      return `<div class="wf-row" data-span="${r.span_id}" title="${esc(r.service)}: ${esc(r.name)}">
+        <div class="wf-name" style="padding-left:${(all ? r.depth : Math.min(r.depth, 12)) * 10}px"><span class="wf-svc">${esc(r.service)}</span> ${esc(r.name)}<span class="muted">${tok}</span></div>
+        <div class="wf-track"><div class="wf-bar" style="left:${left}%;width:${width}%;background:var(--s-${r.service}, var(--text-secondary))"></div></div>
+        <div class="wf-dur">${r.seconds.toFixed(2)}s</div></div>`;
+    }).join("");
+    $("wf").querySelectorAll(".wf-row").forEach((el) => el.onclick = () => selectSpan(t, el.dataset.span));
+  };
+  $("allspans").onchange = draw; draw();
+  await showLogs(id);
+}
+
+function selectSpan(t, spanId) {
+  document.querySelectorAll(".wf-row").forEach((el) => el.classList.toggle("sel", el.dataset.span === spanId));
+  const r = t.rows.find((x) => x.span_id === spanId);
+  const n = LOGS.filter((l) => l.span_id === spanId).length;
+  $("spandetail").textContent = `${r.service} · ${r.name} · span ${r.span_id} · starts ${r.start.toFixed(2)}s · ${r.seconds.toFixed(2)}s · ${n} log line(s), highlighted below\n` +
+    Object.entries(r.labels).map(([k, v]) => `  ${k} = ${v}`).join("\n");
+  document.querySelectorAll("#logs tr[data-span]").forEach((tr) => tr.classList.toggle("hl", tr.dataset.span === spanId));
+  const first = document.querySelector("#logs tr.hl"); if (first) first.scrollIntoView({block: "nearest"});
+}
+
+async function showLogs(id) {
+  $("logs").innerHTML = '<span class="muted">loading from Cloud Logging…</span>';
+  LOGS = await getJSON(`/api/logs/${id}`);
+  $("logcount").textContent = `(${LOGS.length})`;
+  if (!LOGS.length) { $("logs").innerHTML = '<span class="muted">No log lines yet; logs can arrive a few seconds after the spans.</span>'; return; }
+  $("logs").innerHTML = `<table><tr><th>time (UTC)</th><th>severity</th><th>service</th><th>span</th><th>message</th></tr>` +
+    LOGS.map((l) => `<tr data-span="${l.span_id || ""}"><td>${esc((l.time || "").slice(11, 23))}</td><td class="sev-${l.severity}">${esc(l.severity)}</td>
+      <td><span class="sw" style="background:var(--s-${l.service}, var(--text-secondary))"></span>${esc(l.service)}</td><td class="muted">${esc((l.span_id || "").slice(0, 8))}</td><td>${esc(l.text.slice(0, 400))}</td></tr>`).join("") + "</table>";
+}
+
+// ---- recent runs ----
+async function loadTraces() {
+  try {
+    const list = await getJSON("/api/traces?minutes=180");
+    if (!list.length) { $("traces").innerHTML = "No runs in the last 3 hours."; return; }
+    $("traces").classList.remove("muted");
+    $("traces").innerHTML = `<table class="traces"><tr><th>started (local)</th><th class="num">duration</th><th>trace id</th></tr>` +
+      list.slice(0, 25).map((t) => `<tr data-id="${t.trace_id}"><td>${new Date(t.start).toLocaleTimeString()}</td><td class="num">${t.seconds.toFixed(1)} s</td><td><a href="#">${t.trace_id}</a></td></tr>`).join("") + "</table>";
+    $("traces").querySelectorAll("tr[data-id]").forEach((tr) => tr.onclick = (e) => { e.preventDefault(); showTrace(tr.dataset.id); window.scrollTo({top: 0, behavior: "smooth"}); });
+  } catch (e) { $("traces").textContent = e.message; }
+}
+$("reloadtraces").onclick = loadTraces;
+
+// ---- metrics ----
+const seriesColor = (name, i) => ({researcher: "var(--s-researcher)", judge: "var(--s-judge)", content_builder: "var(--s-content_builder)"}[name] || `var(--s${i + 1})`);
+
+async function loadMetrics() {
+  $("metrics").innerHTML = '<span class="muted">querying Cloud Monitoring…</span>';
+  try { METRICS = await getJSON(`/api/metrics?hours=${$("hours").value}`); }
+  catch (e) { $("metrics").textContent = e.message; return; }
+  renderMetrics();
+}
+let rz; window.addEventListener("resize", () => { clearTimeout(rz); rz = setTimeout(() => METRICS && renderMetrics(), 200); });
+$("refresh").onclick = loadMetrics; $("hours").onchange = loadMetrics;
+$("tableview").onclick = () => { TABLE = !TABLE; $("tableview").textContent = TABLE ? "Chart view" : "Table view"; renderMetrics(); };
+
+function niceStep(v) { if (v <= 0) return 1; const p = Math.pow(10, Math.floor(Math.log10(v))); return [1, 2, 5, 10].map((m) => m * p).find((m) => m >= v); }
+const tlabel = (t) => new Date(t * 1000).toLocaleTimeString([], {hour: "2-digit", minute: "2-digit"});
+
+function renderMetrics() {
+  const m = METRICS; $("metrics").classList.remove("muted");
+  $("metrics").innerHTML = `<div class="muted" style="font-size:12px;margin-bottom:8px">each point covers ${m.step / 60} min</div><div class="charts">` +
+    m.panels.map((p, i) => `<div class="chart" id="c${i}"><h3>${esc(p.title)} <span class="muted" style="font-weight:400">(${p.unit})</span></h3><div class="body"></div><div class="tip"></div></div>`).join("") + "</div>";
+  m.panels.forEach((p, i) => TABLE ? tableChart(p, $(`c${i}`)) : lineChart(p, $(`c${i}`), m));
+}
+
+function tableChart(p, el) {
+  const times = [...new Set(p.series.flatMap((s) => s.points.map((x) => x[0])))].sort();
+  const val = (s, t) => { const x = s.points.find((q) => q[0] === t); return x ? fmt(x[1], p.unit === "s" ? 1 : 0) : ""; };
+  el.querySelector(".body").innerHTML = times.length ? `<div style="max-height:190px;overflow:auto"><table><tr><th>time</th>${p.series.map((s) => `<th class="num">${esc(s.name)}</th>`).join("")}</tr>` +
+    times.map((t) => `<tr><td>${tlabel(t)}</td>${p.series.map((s) => `<td class="num">${val(s, t)}</td>`).join("")}</tr>`).join("") + "</table></div>" : '<div class="muted">no data in this range</div>';
+}
+
+function lineChart(p, el, m) {
+  const W = Math.max(320, el.clientWidth), H = 190, L = 48, R = 12, T = 10, B = 22;
+  const body = el.querySelector(".body"), tip = el.querySelector(".tip");
+  const pts = p.series.flatMap((s) => s.points);
+  if (!pts.length) { body.innerHTML = '<div class="muted" style="height:190px">no data in this range</div>'; return; }
+  const ystep = niceStep(Math.max(...pts.map((x) => x[1])) / 4), ymax = ystep * Math.max(1, Math.ceil(Math.max(...pts.map((x) => x[1])) / ystep));
+  const nticks = Math.round(ymax / ystep);
+  const x = (t) => L + (t - m.start) / (m.end - m.start) * (W - L - R);
+  const y = (v) => T + (1 - v / ymax) * (H - T - B);
+  let s = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${esc(p.title)}">`;
+  for (let k = 0; k <= nticks; k++) {
+    const v = ystep * k;
+    s += `<line class="gridline" x1="${L}" x2="${W - R}" y1="${y(v)}" y2="${y(v)}"/><g class="axis"><text x="${L - 6}" y="${y(v) + 3.5}" text-anchor="end">${fmt(v, v % 1 ? 1 : 0)}</text></g>`;
+  }
+  for (let k = 0; k <= 4; k++) { const t = m.start + (m.end - m.start) * k / 4; s += `<g class="axis"><text x="${x(t)}" y="${H - 6}" text-anchor="middle">${tlabel(t)}</text></g>`; }
+  p.series.forEach((ser, i) => {
+    const c = seriesColor(ser.name, i);
+    // break the line where a step has no point (no runs in that window)
+    let d = "", prev = null;
+    ser.points.forEach(([t, v]) => { d += (prev !== null && t - prev > m.step * 1.5 ? "M" : (d ? "L" : "M")) + x(t).toFixed(1) + "," + y(v).toFixed(1); prev = t; });
+    s += `<path d="${d}" fill="none" stroke="${c}" stroke-width="2" stroke-linejoin="round" vector-effect="non-scaling-stroke"/>`;
+    ser.points.forEach(([t, v], j) => {
+      const lone = (j === 0 || t - ser.points[j - 1][0] > m.step * 1.5) && (j === ser.points.length - 1 || ser.points[j + 1][0] - t > m.step * 1.5);
+      if (lone) s += `<circle cx="${x(t)}" cy="${y(v)}" r="3.5" fill="${c}" stroke="var(--surface-1)" stroke-width="2"/>`;
+    });
+  });
+  s += `<line id="xh" stroke="var(--text-secondary)" stroke-dasharray="3 3" y1="${T}" y2="${H - B}" style="display:none"/>`;
+  s += `<rect x="${L}" y="0" width="${W - L - R}" height="${H}" fill="transparent"/></svg>`;
+  body.innerHTML = (p.series.length ? `<div class="legend">${p.series.map((ser, i) => `<span><span class="sw" style="background:${seriesColor(ser.name, i)}"></span>${esc(ser.name)}</span>`).join("")}</div>` : "") + s;
+  const svg = body.querySelector("svg"), xh = svg.querySelector("#xh");
+  const times = [...new Set(pts.map((q) => q[0]))].sort((a, b) => a - b);
+  svg.onmousemove = (ev) => {
+    const box = svg.getBoundingClientRect(), vx = (ev.clientX - box.left) / box.width * W;
+    const t = times.reduce((a, b) => Math.abs(x(b) - vx) < Math.abs(x(a) - vx) ? b : a);
+    xh.setAttribute("x1", x(t)); xh.setAttribute("x2", x(t)); xh.style.display = "";
+    const rows = p.series.map((ser, i) => { const q = ser.points.find((z) => z[0] === t); return q ? `<div><span class="sw" style="background:${seriesColor(ser.name, i)}"></span>${esc(ser.name)} <b>${fmt(q[1], p.unit === "s" ? 1 : 0)}</b> ${p.unit}</div>` : ""; }).join("");
+    tip.innerHTML = `<div class="muted">${new Date(t * 1000).toLocaleString()}</div>${rows || '<div class="muted">no data</div>'}`;
+    tip.style.display = "block";
+    const px = (x(t) / W) * box.width, left = px > box.width - 190 ? px - 180 : px + 12;
+    tip.style.left = left + "px"; tip.style.top = (svg.offsetTop + 10) + "px";
+  };
+  svg.onmouseleave = () => { tip.style.display = "none"; xh.style.display = "none"; };
+}
+
+init();
+</script>
+</body>
+</html>

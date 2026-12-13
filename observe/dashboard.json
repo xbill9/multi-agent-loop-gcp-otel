@@ -1,0 +1,174 @@
+{
+  "displayName": "ADK course creator (OpenTelemetry)",
+  "mosaicLayout": {
+    "columns": 48,
+    "tiles": [
+      {
+        "xPos": 0,
+        "yPos": 0,
+        "width": 24,
+        "height": 16,
+        "widget": {
+          "title": "Gemini input tokens per agent",
+          "xyChart": {
+            "dataSets": [
+              {
+                "plotType": "LINE",
+                "targetAxis": "Y1",
+                "timeSeriesQuery": {
+                  "prometheusQuery": "sum by (job)(increase({\"gen_ai.client.token.usage_sum\",\"gen_ai.token.type\"=\"input\",job=~\"researcher|judge|content_builder\"}[${__interval}]))",
+                  "unitOverride": "tokens"
+                }
+              }
+            ],
+            "yAxis": {
+              "scale": "LINEAR"
+            }
+          }
+        }
+      },
+      {
+        "xPos": 24,
+        "yPos": 0,
+        "width": 24,
+        "height": 16,
+        "widget": {
+          "title": "Gemini output tokens per agent",
+          "xyChart": {
+            "dataSets": [
+              {
+                "plotType": "LINE",
+                "targetAxis": "Y1",
+                "timeSeriesQuery": {
+                  "prometheusQuery": "sum by (job)(increase({\"gen_ai.client.token.usage_sum\",\"gen_ai.token.type\"=\"output\",job=~\"researcher|judge|content_builder\"}[${__interval}]))",
+                  "unitOverride": "tokens"
+                }
+              }
+            ],
+            "yAxis": {
+              "scale": "LINEAR"
+            }
+          }
+        }
+      },
+      {
+        "xPos": 0,
+        "yPos": 16,
+        "width": 24,
+        "height": 16,
+        "widget": {
+          "title": "Agent runs",
+          "xyChart": {
+            "dataSets": [
+              {
+                "plotType": "LINE",
+                "targetAxis": "Y1",
+                "timeSeriesQuery": {
+                  "prometheusQuery": "sum by (job)(increase({\"gen_ai.invoke_agent.duration_count\",job=~\"researcher|judge|content_builder\"}[${__interval}]))",
+                  "unitOverride": "runs"
+                }
+              }
+            ],
+            "yAxis": {
+              "scale": "LINEAR"
+            }
+          }
+        }
+      },
+      {
+        "xPos": 24,
+        "yPos": 16,
+        "width": 24,
+        "height": 16,
+        "widget": {
+          "title": "Gemini call latency, p95",
+          "xyChart": {
+            "dataSets": [
+              {
+                "plotType": "LINE",
+                "targetAxis": "Y1",
+                "timeSeriesQuery": {
+                  "prometheusQuery": "histogram_quantile(0.95, sum by (job, le)(rate({\"gen_ai.client.operation.duration_bucket\",job=~\"researcher|judge|content_builder\"}[${__interval}])))",
+                  "unitOverride": "s"
+                }
+              }
+            ],
+            "yAxis": {
+              "scale": "LINEAR"
+            }
+          }
+        }
+      },
+      {
+        "xPos": 0,
+        "yPos": 32,
+        "width": 24,
+        "height": 16,
+        "widget": {
+          "title": "Courses built",
+          "xyChart": {
+            "dataSets": [
+              {
+                "plotType": "LINE",
+                "targetAxis": "Y1",
+                "timeSeriesQuery": {
+                  "prometheusQuery": "sum by (\"gen_ai.agent.name\")(increase({\"gen_ai.invoke_agent.duration_count\",job=\"orchestrator\",\"gen_ai.agent.name\"=\"course_creation_pipeline\"}[${__interval}]))",
+                  "unitOverride": "runs"
+                }
+              }
+            ],
+            "yAxis": {
+              "scale": "LINEAR"
+            }
+          }
+        }
+      },
+      {
+        "xPos": 24,
+        "yPos": 32,
+        "width": 24,
+        "height": 16,
+        "widget": {
+          "title": "Course run duration (orchestrator), p50 and p95",
+          "xyChart": {
+            "dataSets": [
+              {
+                "plotType": "LINE",
+                "targetAxis": "Y1",
+                "timeSeriesQuery": {
+                  "prometheusQuery": "histogram_quantile(0.5, sum by (le)(rate({\"gen_ai.invoke_workflow.duration_bucket\",job=\"orchestrator\"}[${__interval}])))",
+                  "unitOverride": "s"
+                },
+                "legendTemplate": "p50"
+              },
+              {
+                "plotType": "LINE",
+                "targetAxis": "Y1",
+                "timeSeriesQuery": {
+                  "prometheusQuery": "histogram_quantile(0.95, sum by (le)(rate({\"gen_ai.invoke_workflow.duration_bucket\",job=\"orchestrator\"}[${__interval}])))",
+                  "unitOverride": "s"
+                },
+                "legendTemplate": "p95"
+              }
+            ],
+            "yAxis": {
+              "scale": "LINEAR"
+            }
+          }
+        }
+      },
+      {
+        "xPos": 0,
+        "yPos": 48,
+        "width": 48,
+        "height": 20,
+        "widget": {
+          "title": "Service logs (adk-otel), each line linked to its trace",
+          "logsPanel": {
+            "filter": "logName:\"adk-otel\""
+          }
+        }
+      }
+    ]
+  }
+}

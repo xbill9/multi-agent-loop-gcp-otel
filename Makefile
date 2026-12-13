@@ -3,7 +3,7 @@
 
 TOPIC ?= Curling
 
-.PHONY: all help install lint run down ask trace logs deploy url clean
+.PHONY: all help install lint run down ask trace demo dashboard viewer logs deploy url clean
 
 all: help
 
@@ -14,6 +14,9 @@ help:
 	@echo "make down      stop them"
 	@echo "make ask       send TOPIC=$(TOPIC) to the running app and print what streams back"
 	@echo "make trace     the newest run's trace from Cloud Trace, counted by service and operation"
+	@echo "make demo      send TOPIC=$(TOPIC), wait for its trace, print the waterfall, tokens, logs and links"
+	@echo "make dashboard create or update the Cloud Monitoring dashboard (observe/dashboard.json)"
+	@echo "make viewer    local telemetry viewer on http://localhost:8080: run a topic, trace, logs, metrics"
 	@echo "make logs      tail the service logs"
 	@echo "make deploy    deploy the five services to Cloud Run"
 	@echo "make url       print the deployed web app's URL"
@@ -37,6 +40,15 @@ ask:
 
 trace:
 	python3 scripts/last_trace.py --tree
+
+demo:
+	python3 -m observe.demo --topic "$(TOPIC)"
+
+dashboard:
+	python3 -m observe.dashboard
+
+viewer:
+	python3 -m observe.server
 
 logs:
 	tail -n 20 .run/*.log
