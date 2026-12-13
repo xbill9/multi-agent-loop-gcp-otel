@@ -4,3 +4,4 @@ trace d794de95e95f64cf31cc49596fa272ce
 {"spans": 34, "seconds": 43.077173, "services": {"web": 4, "cloud_run": 4, "orchestrator": 13, "researcher": 5, "judge": 4, "content_builder": 4}, "gemini_calls": 3, "research_rounds": 1, "input_tokens": 3850, "output_tokens": 5395, "tokens_by_agent": {"researcher": {"input": 109, "output": 2262}, "judge": {"input": 1816, "output": 958}, "content_builder": {"input": 1925, "output": 2175}}}
 log lines 32 {'run.googleapis.com/requests': 7, 'otlp': 3, 'adk-otel': 19, 'gen_ai.client.inference.operation.details': 3}
 log lines per service {'web': 4, 'orchestrator': 9, 'researcher': 7, 'judge': 6, 'content_builder': 6}
+end to end, rounded as the viewer shows it: 43.1 s
