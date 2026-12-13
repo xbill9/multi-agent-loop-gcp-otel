@@ -1,0 +1,6 @@
+# env: google-adk 2.16.1; google-genai 3.9.0; opentelemetry-sdk 1.46.1
+# 2026-12-13T18:35:50Z Cloud Logging entries.list for trace d794de95e95f64cf31cc49596fa272ce, pageSize 1000, following nextPageToken up to 5 pages
+trace filter only: entries per page [0, 0, 0, 0, 0], more pages: True
+with timestamp>= one minute before the trace: entries per page [25], more pages: False
+"d794de95e95f64cf31cc49596fa27 25 {'otlp': 3, 'adk-otel': 19, 'gen_ai.client.inference.operation.details': 3}
+"projects/aisprint-491218/trac 7 {'run.googleapis.com%2Frequests': 7}

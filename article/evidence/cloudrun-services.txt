@@ -1,0 +1,5 @@
+otel-content-builder	https://otel-content-builder-wgcq55zbfq-uc.a.run.app
+otel-course-creator	https://otel-course-creator-wgcq55zbfq-uc.a.run.app
+otel-judge	https://otel-judge-wgcq55zbfq-uc.a.run.app
+otel-orchestrator	https://otel-orchestrator-wgcq55zbfq-uc.a.run.app
+otel-researcher	https://otel-researcher-wgcq55zbfq-uc.a.run.app

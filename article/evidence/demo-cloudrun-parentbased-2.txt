@@ -1,0 +1,73 @@
+# env: google-adk 2.16.1; google-genai 3.9.0; opentelemetry-sdk 1.46.1; a2a-sdk 1.3.1
+# 2026-12-13T18:13:38Z Cloud Run us-central1: python3 -m observe.demo --app https://otel-course-creator-289270257791.us-central1.run.app --topic 'Sourdough bread'
+topic    Sourdough bread
+app      https://otel-course-creator-289270257791.us-central1.run.app
+project  aisprint-491218
+trace    29336c795486675e73c47a3532e6de66
+
+     0.4s  🔍 Researcher is gathering information...
+    14.5s  ⚖️ Judge is evaluating findings...
+    25.6s  🔍 Researcher is gathering information...
+    41.3s  ⚖️ Judge is evaluating findings...
+    46.9s  ✍️ Content Builder is writing the course...
+
+course   7361 characters in 62 s
+         # Mastering the Art and Science of Sourdough Bread  Welcome to the world of sourdough. Unlike commercial bread that relies on industrial yeast for speed, sourdo
+
+waiting for the trace in Cloud Trace 24 25 28 32 33 33 33 
+
+33 spans over 62.0 s, 5 Gemini calls, 2 research round(s)
+spans per service: ? 7, content_builder 4, judge 8, orchestrator 1, researcher 10, web 3
+Gemini tokens      input  output
+  researcher         1432    3384
+  judge              4049    1980
+  content_builder    2932    2403
+  total              8413    7767
+
+waterfall (agent and model spans)
+  ███████████████████████████████████████   62.03s  [?] /api/chat_stream
+  █████████                                 14.00s  [?] /a2a/agent
+  █████████                                 13.97s  [researcher] invoke_agent researcher
+  █████████                                 13.96s  [researcher] generate_content researcher  104→1488 tok
+           █                                 0.00s  [researcher] execute_tool google_search
+           ███████                          11.10s  [?] /a2a/agent
+           ███████                          11.07s  [judge] invoke_agent judge
+           ███████                          11.06s  [judge] generate_content judge  1321→1406 tok
+                  ██████████                15.69s  [?] /a2a/agent
+                  ██████████                15.65s  [researcher] invoke_agent researcher
+                  ██████████                15.65s  [researcher] generate_content researcher  1328→1896 tok
+                            █                0.00s  [researcher] execute_tool google_search
+                            ████             5.46s  [?] /a2a/agent
+                            ████             5.44s  [judge] invoke_agent judge
+                            ████             5.43s  [judge] generate_content judge  2728→574 tok
+                                █████████   15.35s  [?] /a2a/agent
+                                █████████   15.31s  [content_builder] invoke_agent content_builder
+                                █████████   15.31s  [content_builder] generate_content content_builder  2932→2403 tok
+
+46 log lines carry this trace id; the last 20:
+  18:14:20.384 INFO    [otel-researcher] HTTP Request: POST https://aiplatform.googleapis.com/v1beta1/projects/aisprint-491218/locations/global/publish
+  18:14:20.393 INFO    [otel-researcher] Response received from the model.
+  18:14:20.393 DEFAULT [otel-researcher] {}
+  18:14:20.394 INFO    [otel-researcher] google_search: 4 queries, 15 sources
+  18:14:20.432 WARNING [otel-orchestrator] RemoteA2aAgent 'judge' cannot forward the preceding state-only event across A2A. Session state is local to eac
+  18:14:20.449 INFO    [?] {}
+  18:14:20.473 INFO    [otel-judge] Sending out request, model: gemini-3-flash-preview, backend: GoogleLLMVariant.VERTEX_AI, stream: False
+  18:14:20.474 INFO    [otel-judge] AFC is enabled with max remote calls: 10.
+  18:14:20.489 INFO    [otel-orchestrator] HTTP Request: POST https://otel-judge-wgcq55zbfq-uc.a.run.app/a2a/agent "HTTP/1.1 200 OK"
+  18:14:25.904 INFO    [otel-judge] HTTP Request: POST https://aiplatform.googleapis.com/v1beta1/projects/aisprint-491218/locations/global/publish
+  18:14:25.906 INFO    [otel-judge] Response received from the model.
+  18:14:25.907 DEFAULT [otel-judge] {}
+  18:14:25.924 INFO    [otel-orchestrator] content_builder message: {"builder.history": "full", "builder.research_rounds": 2, "builder.full.parts": 9, "b
+  18:14:25.941 INFO    [?] {}
+  18:14:25.973 INFO    [otel-content-builder] Sending out request, model: gemini-3-flash-preview, backend: GoogleLLMVariant.VERTEX_AI, stream: False
+  18:14:25.974 INFO    [otel-content-builder] AFC is enabled with max remote calls: 10.
+  18:14:25.991 INFO    [otel-orchestrator] HTTP Request: POST https://otel-content-builder-wgcq55zbfq-uc.a.run.app/a2a/agent "HTTP/1.1 200 OK"
+  18:14:41.278 INFO    [otel-content-builder] HTTP Request: POST https://aiplatform.googleapis.com/v1beta1/projects/aisprint-491218/locations/global/publish
+  18:14:41.282 INFO    [otel-content-builder] Response received from the model.
+  18:14:41.282 DEFAULT [otel-content-builder] {}
+
+links
+  trace      https://console.cloud.google.com/traces/explorer;traceId=29336c795486675e73c47a3532e6de66?project=aisprint-491218
+  logs       https://console.cloud.google.com/logs/query;query=trace%3D%2229336c795486675e73c47a3532e6de66%22?project=aisprint-491218
+  dashboard  https://console.cloud.google.com/monitoring/dashboards/builder/a3ffbe5d-a13a-4d47-88e3-71b21878ef2d?project=aisprint-491218
+  viewer     http://localhost:8080  (make viewer)

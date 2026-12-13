@@ -1,0 +1,4 @@
+# env: google-adk 2.16.1; google-genai 3.9.0; opentelemetry-sdk 1.46.1; a2a-sdk 1.3.1
+# 2026-12-13T18:35:38Z builder.* attributes on the orchestrator's invoke_agent content_builder span, Cloud Run, OTEL_TRACES_SAMPLER=always_on
+Sourdough bread c5dc8c9eef3ed49e8815113dff57c102 builder.final.chars=5514 builder.final.parts=5 builder.full.chars=11442 builder.full.parts=9 builder.history=full builder.research_rounds=2
+Knife sharpening basics d794de95e95f64cf31cc49596fa272ce builder.final.chars=6747 builder.final.parts=5 builder.full.chars=6747 builder.full.parts=5 builder.history=full builder.research_rounds=1

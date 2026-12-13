@@ -1,0 +1,6 @@
+# env: google-adk 2.16.1; google-genai 3.9.0; opentelemetry-sdk 1.46.1
+# 2026-12-13T18:34:03Z importlib.metadata.requires('google-adk'), opentelemetry api/sdk entries
+opentelemetry-api>=1.39,<=1.45.2
+opentelemetry-sdk>=1.39,<=1.45.2
+# Cloud Run otel-orchestrator start-up log line
+2026-12-13 18:19:36,045 - INFO - api_server.py:984 - Skipping GoogleGenAiSdkInstrumentor (This instrumentation only instruments "google-genai>=1.32.0,<3", but currently installed version ("google-genai 3.9.0") falls outside of that range, so nothing can be instrumented.); ADK records telemetry spans itself.

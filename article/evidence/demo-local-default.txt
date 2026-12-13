@@ -1,0 +1,90 @@
+# env: google-adk 2.16.1; google-genai 3.9.0; opentelemetry-sdk 1.46.1; a2a-sdk 1.3.1
+# 2026-12-13T18:04:41Z local, default settings: make demo TOPIC=Curling
+topic    Curling
+app      http://localhost:8000
+project  aisprint-491218
+trace    5349c099e36a7eaeb92cb22a792e0624
+
+     0.3s  🔍 Researcher is gathering information...
+    14.5s  ⚖️ Judge is evaluating findings...
+    26.9s  🔍 Researcher is gathering information...
+    42.4s  ⚖️ Judge is evaluating findings...
+    47.4s  ✍️ Content Builder is writing the course...
+
+course   5139 characters in 58 s
+         # Mastering the Roaring Game: A Comprehensive Guide to Curling  Welcome to the world of curling, a sport affectionately known as **"Chess on Ice."** Combining p
+
+waiting for the trace in Cloud Trace 25 33 37 42 42 42 
+
+42 spans over 58.4 s, 5 Gemini calls, 2 research round(s)
+spans per service: content_builder 4, judge 8, orchestrator 17, researcher 10, web 3
+Gemini tokens      input  output
+  researcher         1411    3356
+  judge              3913    2060
+  content_builder    2784    1820
+  total              8108    7236
+
+waterfall (agent and model spans)
+  ████████████████████████████████████████  58.43s  [web] POST /api/chat_stream
+  ███████████████████████████████████████   58.34s  [orchestrator] invoke_agent course_creation_pipeline
+  ████████████████████████████████          47.16s  [orchestrator] invoke_agent research_loop
+  █████████                                 14.23s  [orchestrator] invoke_agent researcher
+  █████████                                 14.11s  [researcher] invoke_agent researcher
+  █████████                                 14.10s  [researcher] generate_content researcher  102→1691 tok
+           █                                 0.00s  [researcher] execute_tool google_search
+           █████████                        12.51s  [orchestrator] invoke_agent judge
+           █████████                        12.44s  [judge] invoke_agent judge
+           █████████                        12.43s  [judge] generate_content judge  1342→1529 tok
+                    █                        0.00s  [orchestrator] invoke_agent escalation_checker
+                    ██████████              15.51s  [orchestrator] invoke_agent researcher
+                    ██████████              15.47s  [researcher] invoke_agent researcher
+                    ██████████              15.47s  [researcher] generate_content researcher  1309→1665 tok
+                              █              0.00s  [researcher] execute_tool google_search
+                              ████           4.91s  [orchestrator] invoke_agent judge
+                              ████           4.88s  [judge] invoke_agent judge
+                              ████           4.88s  [judge] generate_content judge  2571→531 tok
+                                  █          0.00s  [orchestrator] invoke_agent escalation_checker
+                                  ███████   11.18s  [orchestrator] invoke_agent content_builder
+                                  ███████   11.12s  [content_builder] invoke_agent content_builder
+                                  ███████   11.12s  [content_builder] generate_content content_builder  2784→1820 tok
+
+33 log lines carry this trace id; the last 33:
+  18:04:42.701 INFO    [orchestrator] New session created: bbfd802c-879f-404d-8854-d9a0045cecd3
+  18:04:42.710 INFO    [web] HTTP Request: POST http://localhost:8004/apps/orchestrator/users/test_user/sessions "HTTP/1.1 200 OK"
+  18:04:42.734 INFO    [web] HTTP Request: POST http://localhost:8004/run_sse "HTTP/1.1 200 OK"
+  18:04:42.824 INFO    [researcher] Sending out request, model: gemini-3-flash-preview, backend: GoogleLLMVariant.VERTEX_AI, stream: False
+  18:04:42.829 INFO    [researcher] AFC is enabled with max remote calls: 10.
+  18:04:42.844 INFO    [orchestrator] HTTP Request: POST http://localhost:8001/a2a/agent "HTTP/1.1 200 OK"
+  18:04:56.922 INFO    [researcher] Response received from the model.
+  18:04:56.923 DEFAULT [researcher] {}
+  18:04:56.924 INFO    [researcher] google_search: 3 queries, 12 sources
+  18:04:56.974 WARNING [orchestrator] RemoteA2aAgent 'judge' cannot forward the preceding state-only event across A2A. Session state is local to eac
+  18:04:57.024 INFO    [judge] Sending out request, model: gemini-3-flash-preview, backend: GoogleLLMVariant.VERTEX_AI, stream: False
+  18:04:57.027 INFO    [judge] AFC is enabled with max remote calls: 10.
+  18:04:57.049 INFO    [orchestrator] HTTP Request: POST http://localhost:8002/a2a/agent "HTTP/1.1 200 OK"
+  18:05:09.450 INFO    [judge] Response received from the model.
+  18:05:09.451 DEFAULT [judge] {}
+  18:05:09.492 INFO    [researcher] Sending out request, model: gemini-3-flash-preview, backend: GoogleLLMVariant.VERTEX_AI, stream: False
+  18:05:09.492 INFO    [researcher] AFC is enabled with max remote calls: 10.
+  18:05:09.495 INFO    [orchestrator] HTTP Request: POST http://localhost:8001/a2a/agent "HTTP/1.1 200 OK"
+  18:05:24.963 INFO    [researcher] Response received from the model.
+  18:05:24.964 DEFAULT [researcher] {}
+  18:05:24.964 INFO    [researcher] google_search: 4 queries, 18 sources
+  18:05:24.994 WARNING [orchestrator] RemoteA2aAgent 'judge' cannot forward the preceding state-only event across A2A. Session state is local to eac
+  18:05:24.999 INFO    [judge] Sending out request, model: gemini-3-flash-preview, backend: GoogleLLMVariant.VERTEX_AI, stream: False
+  18:05:24.999 INFO    [judge] AFC is enabled with max remote calls: 10.
+  18:05:25.003 INFO    [orchestrator] HTTP Request: POST http://localhost:8002/a2a/agent "HTTP/1.1 200 OK"
+  18:05:29.874 INFO    [judge] Response received from the model.
+  18:05:29.874 DEFAULT [judge] {}
+  18:05:29.903 INFO    [orchestrator] content_builder message: {"builder.history": "full", "builder.research_rounds": 2, "builder.full.parts": 9, "b
+  18:05:29.939 INFO    [content_builder] Sending out request, model: gemini-3-flash-preview, backend: GoogleLLMVariant.VERTEX_AI, stream: False
+  18:05:29.941 INFO    [content_builder] AFC is enabled with max remote calls: 10.
+  18:05:29.950 INFO    [orchestrator] HTTP Request: POST http://localhost:8003/a2a/agent "HTTP/1.1 200 OK"
+  18:05:41.053 INFO    [content_builder] Response received from the model.
+  18:05:41.054 DEFAULT [content_builder] {}
+
+links
+  trace      https://console.cloud.google.com/traces/explorer;traceId=5349c099e36a7eaeb92cb22a792e0624?project=aisprint-491218
+  logs       https://console.cloud.google.com/logs/query;query=trace%3D%225349c099e36a7eaeb92cb22a792e0624%22?project=aisprint-491218
+  dashboard  https://console.cloud.google.com/monitoring/dashboards/builder/a3ffbe5d-a13a-4d47-88e3-71b21878ef2d?project=aisprint-491218
+  viewer     http://localhost:8080  (make viewer)

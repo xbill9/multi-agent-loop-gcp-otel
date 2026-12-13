@@ -1,0 +1,53 @@
+# env: google-adk 2.16.1; google-genai 3.9.0
+# copy of experiments/builder-history/report.txt (scripts/builder_history.py report), runs of 2026-12-13
+# builder-history report, computed 2026-12-13T17:19:18+00:00
+
+## captured builder messages: 41
+rounds=0 n=1 full chars 11-11  final chars 11-11  full parts [1] final parts [1]
+rounds=1 n=20 full chars 4297-6440  final chars 4297-6440  full parts [3, 5] final parts [3, 5]
+rounds=2 n=19 full chars 11384-12789  final chars 5874-7131  full parts [7, 9] final parts [5]
+rounds=3 n=1 full chars 18935-18935  final chars 6299-6299  full parts [13] final parts [5]
+one-round runs: full message == final message: 20 of 20
+
+## live runs, BUILDER_HISTORY=full: 20
+rounds=1 n=10 builder input tokens 1298-1521 median 1435.0  builder output tokens 1659-1933
+rounds=2 n=9 builder input tokens 2875-3329 median 3001  builder output tokens 1974-2550
+rounds=3 n=1 builder input tokens 4835-4835 median 4835  builder output tokens 2344-2344
+final: runs without content_builder spans in Cloud Trace, left out: ['Candle making', 'Hydroponics', 'Bonsai care', 'Personal budgeting', 'Kayaking basics']
+
+## live runs, BUILDER_HISTORY=final: 15
+rounds=1 n=7 builder input tokens 1311-1647 median 1506  builder output tokens 1718-2153
+rounds=2 n=8 builder input tokens 1586-1803 median 1672.5  builder output tokens 1758-2112
+
+## replay: 66 builder calls on 11 two-round messages
+180f9a32 rounds=2 input full 3103 final 1723 (-44.5%)  output full 1689 final 1296  course chars full 6791 final 5544  H2 full 8 final 5
+1f8e17fe rounds=2 input full 2948 final 1657 (-43.8%)  output full 1666 final 1345  course chars full 6788 final 5810  H2 full 7 final 5
+5b783f71 rounds=2 input full 2991 final 1683 (-43.7%)  output full 1420 final 1439  course chars full 5778 final 5809  H2 full 6 final 4
+6b05cc92 rounds=2 input full 2875 final 1501 (-47.8%)  output full 1319 final 1158  course chars full 5792 final 5040  H2 full 6 final 4
+6d032cac rounds=2 input full 3329 final 1879 (-43.6%)  output full 1611 final 1462  course chars full 6270 final 5585  H2 full 6 final 4
+8ddbd7e3 rounds=3 input full 4835 final 1742 (-64.0%)  output full 1579 final 1401  course chars full 6486 final 5770  H2 full 9 final 4
+a5b3314a rounds=2 input full 2920 final 1493 (-48.9%)  output full 1499 final 1140  course chars full 6619 final 5255  H2 full 8 final 4
+e8a4cb56 rounds=2 input full 3106 final 1818 (-41.5%)  output full 1546 final 1357  course chars full 6181 final 5529  H2 full 6 final 4
+f975efb7 rounds=2 input full 3001 final 1580 (-47.4%)  output full 1520 final 1323  course chars full 6500 final 5993  H2 full 6 final 4
+fc351399 rounds=2 input full 3155 final 1657 (-47.5%)  output full 1586 final 1475  course chars full 6482 final 6317  H2 full 8 final 5
+fe7330b1 rounds=2 input full 2957 final 1721 (-41.8%)  output full 1657 final 1272  course chars full 6901 final 5648  H2 full 7 final 5
+input token cut per message: min 41.5% max 64.0% median 44.5%
+extra builder input tokens with full history, 2 rounds: min 1236 max 1498
+extra builder input tokens with full history, 3 rounds: min 3093 max 3093
+output tokens final/full per message: min 0.76 max 1.01
+input token spread across reps of one message: max 0
+replayed full vs live builder input tokens (same message): 4835/4835, 3329/3329, 3001/3001, 2991/2991, 3155/3155, 2875/2875, 2920/2920, 3103/3103, 3106/3106, 2957/2957
+
+## judge shown every research round (fair), gemini-3.1-pro-preview: 66 verdicts on 33 course pairs, each pair asked in both orders
+full   66 of 66  (100.0%, 95% Wilson 94.5-100.0%)
+final   0 of 66  (0.0%, 95% Wilson -0.0-5.5%)
+tie     0 of 66  (0.0%, 95% Wilson -0.0-5.5%)
+by position: A 33, B 33, tie 0
+pairs where both orders agree: 33 of 33
+
+## judge shown only the last research round (biased toward final), gemini-3.1-pro-preview: 66 verdicts on 33 course pairs, each pair asked in both orders
+full    4 of 66  (6.1%, 95% Wilson 2.4-14.6%)
+final  62 of 66  (93.9%, 95% Wilson 85.4-97.6%)
+tie     0 of 66  (0.0%, 95% Wilson -0.0-5.5%)
+by position: A 35, B 31, tie 0
+pairs where both orders agree: 31 of 33

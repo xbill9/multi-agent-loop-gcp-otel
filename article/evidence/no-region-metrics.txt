@@ -1,0 +1,8 @@
+# env: google-adk 2.16.1; google-genai 3.9.0; opentelemetry-sdk 1.46.1
+# 2026-12-13T18:31:54Z local, OTEL_RESOURCE_ATTRIBUTES=deployment.environment.name=local (no cloud.region), ./ask.sh Curling, then grep of .run/*.log
+researcher: 41 lines 'Failed to export metrics batch code: 400, reason: Bad Request'
+judge: 38 lines 'Failed to export metrics batch code: 400, reason: Bad Request'
+content_builder: 37 lines 'Failed to export metrics batch code: 400, reason: Bad Request'
+orchestrator: 42 lines 'Failed to export metrics batch code: 400, reason: Bad Request'
+2026-12-13 13:28:28,530 - ERROR - http.py:221 - Failed to export metrics batch code: 400, reason: Bad Request
+2026-12-13 13:28:33,629 - ERROR - http.py:221 - Failed to export metrics batch code: 400, reason: Bad Request

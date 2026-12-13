@@ -1,0 +1,104 @@
+# env: google-adk 2.16.1; google-genai 3.9.0; opentelemetry-sdk 1.46.1; a2a-sdk 1.3.1
+# 2026-12-13T18:07:59Z local, OTEL_INSTRUMENTATION_GENAI_CAPTURE_MESSAGE_CONTENT=EVENT_ONLY: make demo TOPIC=Curling
+topic    Curling
+app      http://localhost:8000
+project  aisprint-491218
+trace    0b7e667e80dd126beeae6a22210a7fc7
+
+     1.1s  🔍 Researcher is gathering information...
+    16.6s  ⚖️ Judge is evaluating findings...
+    33.2s  🔍 Researcher is gathering information...
+    50.4s  ⚖️ Judge is evaluating findings...
+    54.3s  ✍️ Content Builder is writing the course...
+
+course   6050 characters in 69 s
+         # Mastering the Roaring Game: A Comprehensive Guide to Curling  Welcome to the world of curling—a sport of precision, intense physical effort, and complex strat
+
+waiting for the trace in Cloud Trace 38 38 39 47 47 47 
+
+47 spans over 68.6 s, 5 Gemini calls, 2 research round(s)
+spans per service: content_builder 4, judge 8, orchestrator 21, researcher 10, web 4
+Gemini tokens      input  output
+  researcher         1446    3764
+  judge              4311    2529
+  content_builder    3148    2155
+  total              8905    8448
+
+waterfall (agent and model spans)
+  ████████████████████████████████████████  68.62s  [web] POST /api/chat_stream
+  ███████████████████████████████████████   67.94s  [orchestrator] invoke_agent course_creation_pipeline
+  ███████████████████████████████           53.42s  [orchestrator] invoke_agent research_loop
+  █████████                                 15.78s  [orchestrator] invoke_agent researcher
+  █████████                                 15.49s  [researcher] invoke_agent researcher
+  █████████                                 15.43s  [researcher] generate_content researcher  102→1889 tok
+           █                                 0.00s  [researcher] execute_tool google_search
+           ██████████                       16.64s  [orchestrator] invoke_agent judge
+           ██████████                       16.60s  [judge] invoke_agent judge
+           ██████████                       16.56s  [judge] generate_content judge  1366→2055 tok
+                     █                       0.00s  [orchestrator] invoke_agent escalation_checker
+                     ██████████             17.26s  [orchestrator] invoke_agent researcher
+                     ██████████             17.20s  [researcher] invoke_agent researcher
+                     ██████████             17.20s  [researcher] generate_content researcher  1344→1875 tok
+                               █             0.00s  [researcher] execute_tool google_search
+                               ██            3.73s  [orchestrator] invoke_agent judge
+                               ██            3.69s  [judge] invoke_agent judge
+                               ██            3.69s  [judge] generate_content judge  2945→474 tok
+                                 █           0.00s  [orchestrator] invoke_agent escalation_checker
+                                 ████████   14.51s  [orchestrator] invoke_agent content_builder
+                                 ████████   14.46s  [content_builder] invoke_agent content_builder
+                                 ████████   14.41s  [content_builder] generate_content content_builder  3148→2155 tok
+
+47 log lines carry this trace id; the last 47:
+  18:07:59.960 INFO    [web] HTTP Request: GET http://localhost:8004/list-apps "HTTP/1.1 200 OK"
+  18:07:59.975 INFO    [orchestrator] Creating local session service at /home/xbill/multi-agent-loop-gcp-otel/agents/orchestrator/.adk/session.db
+  18:07:59.980 INFO    [orchestrator] New session created: 13bd983e-c3ae-4b04-8a22-7133fae21a76
+  18:07:59.982 INFO    [web] HTTP Request: POST http://localhost:8004/apps/orchestrator/users/test_user/sessions "HTTP/1.1 200 OK"
+  18:07:59.988 INFO    [orchestrator] No .env file found for orchestrator
+  18:08:00.419 INFO    [orchestrator] Found root_agent in orchestrator.agent
+  18:08:00.419 INFO    [orchestrator] Plugin 'gcp_telemetry.GcpTelemetryPlugin' registered.
+  18:08:00.569 INFO    [web] HTTP Request: POST http://localhost:8004/run_sse "HTTP/1.1 200 OK"
+  18:08:00.589 INFO    [orchestrator] HTTP Request: GET http://localhost:8001/a2a/agent/.well-known/agent-card.json "HTTP/1.1 200 OK"
+  18:08:00.589 INFO    [orchestrator] Successfully fetched agent card data from http://localhost:8001/a2a/agent/.well-known/agent-card.json: {'name'
+  18:08:00.590 INFO    [orchestrator] Successfully resolved remote A2A agent: researcher
+  18:08:00.922 INFO    [researcher] Sending out request, model: gemini-3-flash-preview, backend: GoogleLLMVariant.VERTEX_AI, stream: False
+  18:08:00.923 INFO    [researcher] AFC is enabled with max remote calls: 10.
+  18:08:00.932 INFO    [orchestrator] HTTP Request: POST http://localhost:8001/a2a/agent "HTTP/1.1 200 OK"
+  18:08:16.315 INFO    [researcher] Response received from the model.
+  18:08:16.316 DEFAULT [researcher] {}
+  18:08:16.316 INFO    [researcher] google_search: 3 queries, 13 sources
+  18:08:16.369 INFO    [orchestrator] HTTP Request: GET http://localhost:8002/a2a/agent/.well-known/agent-card.json "HTTP/1.1 200 OK"
+  18:08:16.369 INFO    [orchestrator] Successfully fetched agent card data from http://localhost:8002/a2a/agent/.well-known/agent-card.json: {'name'
+  18:08:16.370 INFO    [orchestrator] Successfully resolved remote A2A agent: judge
+  18:08:16.370 WARNING [orchestrator] RemoteA2aAgent 'judge' cannot forward the preceding state-only event across A2A. Session state is local to eac
+  18:08:16.470 INFO    [judge] Sending out request, model: gemini-3-flash-preview, backend: GoogleLLMVariant.VERTEX_AI, stream: False
+  18:08:16.471 INFO    [judge] AFC is enabled with max remote calls: 10.
+  18:08:16.484 INFO    [orchestrator] HTTP Request: POST http://localhost:8002/a2a/agent "HTTP/1.1 200 OK"
+  18:08:32.976 INFO    [judge] Response received from the model.
+  18:08:32.977 DEFAULT [judge] {}
+  18:08:33.021 INFO    [researcher] Sending out request, model: gemini-3-flash-preview, backend: GoogleLLMVariant.VERTEX_AI, stream: False
+  18:08:33.021 INFO    [researcher] AFC is enabled with max remote calls: 10.
+  18:08:33.026 INFO    [orchestrator] HTTP Request: POST http://localhost:8001/a2a/agent "HTTP/1.1 200 OK"
+  18:08:50.218 INFO    [researcher] Response received from the model.
+  18:08:50.218 DEFAULT [researcher] {}
+  18:08:50.219 INFO    [researcher] google_search: 4 queries, 17 sources
+  18:08:50.271 WARNING [orchestrator] RemoteA2aAgent 'judge' cannot forward the preceding state-only event across A2A. Session state is local to eac
+  18:08:50.281 INFO    [judge] Sending out request, model: gemini-3-flash-preview, backend: GoogleLLMVariant.VERTEX_AI, stream: False
+  18:08:50.281 INFO    [judge] AFC is enabled with max remote calls: 10.
+  18:08:50.287 INFO    [orchestrator] HTTP Request: POST http://localhost:8002/a2a/agent "HTTP/1.1 200 OK"
+  18:08:53.967 INFO    [judge] Response received from the model.
+  18:08:53.968 DEFAULT [judge] {}
+  18:08:54.012 INFO    [orchestrator] HTTP Request: GET http://localhost:8003/a2a/agent/.well-known/agent-card.json "HTTP/1.1 200 OK"
+  18:08:54.012 INFO    [orchestrator] Successfully fetched agent card data from http://localhost:8003/a2a/agent/.well-known/agent-card.json: {'name'
+  18:08:54.013 INFO    [orchestrator] Successfully resolved remote A2A agent: content_builder
+  18:08:54.015 INFO    [orchestrator] content_builder message: {"builder.history": "full", "builder.research_rounds": 2, "builder.full.parts": 9, "b
+  18:08:54.116 INFO    [content_builder] Sending out request, model: gemini-3-flash-preview, backend: GoogleLLMVariant.VERTEX_AI, stream: False
+  18:08:54.117 INFO    [content_builder] AFC is enabled with max remote calls: 10.
+  18:08:54.129 INFO    [orchestrator] HTTP Request: POST http://localhost:8003/a2a/agent "HTTP/1.1 200 OK"
+  18:09:08.481 INFO    [content_builder] Response received from the model.
+  18:09:08.482 DEFAULT [content_builder] {}
+
+links
+  trace      https://console.cloud.google.com/traces/explorer;traceId=0b7e667e80dd126beeae6a22210a7fc7?project=aisprint-491218
+  logs       https://console.cloud.google.com/logs/query;query=trace%3D%220b7e667e80dd126beeae6a22210a7fc7%22?project=aisprint-491218
+  dashboard  https://console.cloud.google.com/monitoring/dashboards/builder/a3ffbe5d-a13a-4d47-88e3-71b21878ef2d?project=aisprint-491218
+  viewer     http://localhost:8080  (make viewer)

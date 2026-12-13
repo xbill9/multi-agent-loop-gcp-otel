@@ -1,0 +1,67 @@
+# env: google-adk 2.16.1; google-genai 3.9.0; opentelemetry-sdk 1.46.1; a2a-sdk 1.3.1
+# 2026-12-13T18:11:57Z Cloud Run us-central1: python3 -m observe.demo --app https://otel-course-creator-289270257791.us-central1.run.app --topic 'Curling'
+topic    Curling
+app      https://otel-course-creator-289270257791.us-central1.run.app
+project  aisprint-491218
+trace    ce2113f498b5482773e60282212773c1
+
+     9.3s  🔍 Researcher is gathering information...
+    27.6s  ⚖️ Judge is evaluating findings...
+    39.4s  ✍️ Content Builder is writing the course...
+
+course   5441 characters in 51 s
+         # Curling 101: Mastering the "Chess on Ice"  Welcome to the world of curling—a sport of precision, strategy, and centuries-old tradition. Often referred to as *
+
+waiting for the trace in Cloud Trace 17 27 33 38 39 40 41 41 41 
+
+41 spans over 45.2 s, 3 Gemini calls, 1 research round(s)
+spans per service: ? 9, content_builder 4, judge 4, orchestrator 15, researcher 5, web 4
+Gemini tokens      input  output
+  researcher          102    1872
+  judge              1439    1351
+  content_builder    1492    1830
+  total              3033    5053
+
+waterfall (agent and model spans)
+  ███████████████████████████████████████   45.25s  [?] /api/chat_stream
+    █████████████████████████████████████   42.51s  [orchestrator] invoke_agent course_creation_pipeline
+    ███████████████████████████             30.20s  [orchestrator] invoke_agent research_loop
+    ████████████████                        18.76s  [orchestrator] invoke_agent researcher
+    ████████████████                        18.15s  [researcher] invoke_agent researcher
+     ███████████████                        17.82s  [researcher] generate_content researcher  102→1872 tok
+                    █                        0.00s  [researcher] execute_tool google_search
+                    ███████████             11.44s  [orchestrator] invoke_agent judge
+                     ██████████             11.24s  [judge] invoke_agent judge
+                     ██████████             10.95s  [judge] generate_content judge  1439→1351 tok
+                               █             0.00s  [orchestrator] invoke_agent escalation_checker
+                               ██████████   12.31s  [orchestrator] invoke_agent content_builder
+                               ██████████   11.73s  [content_builder] invoke_agent content_builder
+                               ██████████   11.41s  [content_builder] generate_content content_builder  1492→1830 tok
+
+47 log lines carry this trace id; the last 20:
+  18:12:24.493 WARNING [otel-orchestrator] RemoteA2aAgent 'judge' cannot forward the preceding state-only event across A2A. Session state is local to eac
+  18:12:24.500 INFO    [?] {}
+  18:12:25.068 INFO    [otel-judge] Sending out request, model: gemini-3-flash-preview, backend: GoogleLLMVariant.VERTEX_AI, stream: False
+  18:12:25.069 INFO    [otel-judge] AFC is enabled with max remote calls: 10.
+  18:12:25.216 INFO    [otel-orchestrator] HTTP Request: POST https://otel-judge-wgcq55zbfq-uc.a.run.app/a2a/agent "HTTP/1.1 200 OK"
+  18:12:35.739 INFO    [otel-judge] HTTP Request: POST https://aiplatform.googleapis.com/v1beta1/projects/aisprint-491218/locations/global/publish
+  18:12:35.773 INFO    [otel-judge] Response received from the model.
+  18:12:35.774 DEFAULT [otel-judge] {}
+  18:12:35.847 INFO    [?] {}
+  18:12:36.294 INFO    [otel-orchestrator] HTTP Request: GET https://otel-content-builder-wgcq55zbfq-uc.a.run.app/a2a/agent/.well-known/agent-card.json "
+  18:12:36.295 INFO    [otel-orchestrator] Successfully fetched agent card data from https://otel-content-builder-wgcq55zbfq-uc.a.run.app/a2a/agent/.well
+  18:12:36.296 INFO    [otel-orchestrator] Successfully resolved remote A2A agent: content_builder
+  18:12:36.298 INFO    [otel-orchestrator] content_builder message: {"builder.history": "full", "builder.research_rounds": 1, "builder.full.parts": 5, "b
+  18:12:36.310 INFO    [?] {}
+  18:12:36.916 INFO    [otel-content-builder] Sending out request, model: gemini-3-flash-preview, backend: GoogleLLMVariant.VERTEX_AI, stream: False
+  18:12:36.918 INFO    [otel-content-builder] AFC is enabled with max remote calls: 10.
+  18:12:37.063 INFO    [otel-orchestrator] HTTP Request: POST https://otel-content-builder-wgcq55zbfq-uc.a.run.app/a2a/agent "HTTP/1.1 200 OK"
+  18:12:48.047 INFO    [otel-content-builder] HTTP Request: POST https://aiplatform.googleapis.com/v1beta1/projects/aisprint-491218/locations/global/publish
+  18:12:48.076 INFO    [otel-content-builder] Response received from the model.
+  18:12:48.077 DEFAULT [otel-content-builder] {}
+
+links
+  trace      https://console.cloud.google.com/traces/explorer;traceId=ce2113f498b5482773e60282212773c1?project=aisprint-491218
+  logs       https://console.cloud.google.com/logs/query;query=trace%3D%22ce2113f498b5482773e60282212773c1%22?project=aisprint-491218
+  dashboard  https://console.cloud.google.com/monitoring/dashboards/builder/a3ffbe5d-a13a-4d47-88e3-71b21878ef2d?project=aisprint-491218
+  viewer     http://localhost:8080  (make viewer)

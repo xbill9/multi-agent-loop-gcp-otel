@@ -1,0 +1,5 @@
+# env: google-adk 2.16.1; google-genai 3.9.0; opentelemetry-sdk 1.46.1
+# 2026-12-13T18:10:17Z PYTHONPATH=. python3 article/content_capture_logs.py <default run> <EVENT_ONLY run>
+trace 5349c099e36a7eaeb92cb22a792e0624: 5 gen_ai.client.inference.operation.details entries, 7832 bytes as JSON, 482 characters in gen_ai.* labels ['gen_ai.agent.name', 'gen_ai.conversation.id', 'gen_ai.provider.name', 'gen_ai.response.finish_reasons', 'gen_ai.tool.definitions', 'gen_ai.usage.input_tokens', 'gen_ai.usage.output_tokens', 'gen_ai.usage.reasoning.output_tokens']
+trace 0b7e667e80dd126beeae6a22210a7fc7: 5 gen_ai.client.inference.operation.details entries, 65411 bytes as JSON, 55441 characters in gen_ai.* labels ['gen_ai.agent.name', 'gen_ai.conversation.id', 'gen_ai.input.messages', 'gen_ai.output.messages', 'gen_ai.provider.name', 'gen_ai.response.finish_reasons', 'gen_ai.system_instructions', 'gen_ai.tool.definitions', 'gen_ai.usage.input_tokens', 'gen_ai.usage.output_tokens', 'gen_ai.usage.reasoning.output_tokens']
+ratio of bytes as JSON, EVENT_ONLY / default: 8.35

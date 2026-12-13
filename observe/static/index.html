@@ -10,7 +10,7 @@
   --surface-0: #f6f6f4; --surface-1: #ffffff; --border: #e2e2de; --grid: #ececea;
   --text-primary: #191919; --text-secondary: #666666; --accent: #257de0;
   --s-researcher: #257de0; --s-judge: #f47230; --s-content_builder: #00b894;
-  --s-orchestrator: #f2a600; --s-web: #ee7fac;
+  --s-orchestrator: #f2a600; --s-web: #ee7fac; --s-cloud_run: #8a8a8a;
   --s1: #257de0; --s2: #f47230; --s3: #00b894;
   --sev-warn: #b86e00; --sev-error: #c62828;
 }
@@ -20,7 +20,7 @@
     --surface-0: #111111; --surface-1: #191919; --border: #2e2e2e; --grid: #262626;
     --text-primary: #efefef; --text-secondary: #9c9c9c; --accent: #338ced;
     --s-researcher: #338ced; --s-judge: #e76624; --s-content_builder: #00a888;
-    --s-orchestrator: #d28e05; --s-web: #e24d8b;
+    --s-orchestrator: #d28e05; --s-web: #e24d8b; --s-cloud_run: #7a7a7a;
     --s1: #338ced; --s2: #e76624; --s3: #00a888;
     --sev-warn: #e0a030; --sev-error: #ef6b6b;
   }
@@ -232,9 +232,9 @@ async function showLogs(id) {
   LOGS = await getJSON(`/api/logs/${id}`);
   $("logcount").textContent = `(${LOGS.length})`;
   if (!LOGS.length) { $("logs").innerHTML = '<span class="muted">No log lines yet; logs can arrive a few seconds after the spans.</span>'; return; }
-  $("logs").innerHTML = `<table><tr><th>time (UTC)</th><th>severity</th><th>service</th><th>span</th><th>message</th></tr>` +
+  $("logs").innerHTML = `<table><tr><th>time (UTC)</th><th>severity</th><th>service</th><th>span</th><th>log</th><th>message</th></tr>` +
     LOGS.map((l) => `<tr data-span="${l.span_id || ""}"><td>${esc((l.time || "").slice(11, 23))}</td><td class="sev-${l.severity}">${esc(l.severity)}</td>
-      <td><span class="sw" style="background:var(--s-${l.service}, var(--text-secondary))"></span>${esc(l.service)}</td><td class="muted">${esc((l.span_id || "").slice(0, 8))}</td><td>${esc(l.text.slice(0, 400))}</td></tr>`).join("") + "</table>";
+      <td><span class="sw" style="background:var(--s-${l.service}, var(--text-secondary))"></span>${esc(l.service)}</td><td class="muted">${esc((l.span_id || "").slice(0, 8))}</td><td class="muted">${esc(l.log)}</td><td>${esc(l.text.slice(0, 400))}</td></tr>`).join("") + "</table>";
 }
 
 // ---- recent runs ----

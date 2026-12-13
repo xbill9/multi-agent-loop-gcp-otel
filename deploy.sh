@@ -33,6 +33,10 @@ fi
 # Service names carry a prefix so this deploy sits beside the original
 # multi-agent-loop services in the same project instead of replacing them.
 PREFIX="${PREFIX-otel-}"
+# OTEL_TRACES_SAMPLER=always_on: Cloud Run's front end samples at most one request
+# every 10 seconds per instance and passes that decision on in traceparent. The
+# OpenTelemetry default (parentbased_always_on) follows it, so a service whose
+# request Cloud Run did not sample records no spans and the trace has a hole.
 # --no-cpu-throttling: the OpenTelemetry exporters send spans, logs and metrics
 # from background threads. With CPU throttled between requests, a service's last
 # batch waits for its next request.
@@ -47,6 +51,7 @@ gcloud run deploy ${PREFIX}researcher \
   --no-allow-unauthenticated \
   --set-env-vars GOOGLE_CLOUD_PROJECT="${GOOGLE_CLOUD_PROJECT}" \
   --set-env-vars OTEL_RESOURCE_ATTRIBUTES=deployment.environment.name=cloudrun \
+  --set-env-vars OTEL_TRACES_SAMPLER=always_on \
   --set-env-vars GOOGLE_GENAI_USE_VERTEXAI="true"
 RESEARCHER_URL=$(gcloud run services describe ${PREFIX}researcher --project $GOOGLE_CLOUD_PROJECT --region $REGION --format='value(status.url)')
 
@@ -58,6 +63,7 @@ gcloud run deploy ${PREFIX}content-builder \
   --no-allow-unauthenticated \
   --set-env-vars GOOGLE_CLOUD_PROJECT="${GOOGLE_CLOUD_PROJECT}" \
   --set-env-vars OTEL_RESOURCE_ATTRIBUTES=deployment.environment.name=cloudrun \
+  --set-env-vars OTEL_TRACES_SAMPLER=always_on \
   --set-env-vars GOOGLE_GENAI_USE_VERTEXAI="true"
 CONTENT_BUILDER_URL=$(gcloud run services describe ${PREFIX}content-builder --project $GOOGLE_CLOUD_PROJECT --region $REGION --format='value(status.url)')
 
@@ -69,6 +75,7 @@ gcloud run deploy ${PREFIX}judge \
   --no-allow-unauthenticated \
   --set-env-vars GOOGLE_CLOUD_PROJECT="${GOOGLE_CLOUD_PROJECT}" \
   --set-env-vars OTEL_RESOURCE_ATTRIBUTES=deployment.environment.name=cloudrun \
+  --set-env-vars OTEL_TRACES_SAMPLER=always_on \
   --set-env-vars GOOGLE_GENAI_USE_VERTEXAI="true"
 JUDGE_URL=$(gcloud run services describe ${PREFIX}judge --project $GOOGLE_CLOUD_PROJECT --region $REGION --format='value(status.url)')
 
@@ -83,6 +90,7 @@ gcloud run deploy ${PREFIX}orchestrator \
   --set-env-vars CONTENT_BUILDER_AGENT_CARD_URL=$CONTENT_BUILDER_URL/a2a/agent/.well-known/agent-card.json \
   --set-env-vars GOOGLE_CLOUD_PROJECT="${GOOGLE_CLOUD_PROJECT}" \
   --set-env-vars OTEL_RESOURCE_ATTRIBUTES=deployment.environment.name=cloudrun \
+  --set-env-vars OTEL_TRACES_SAMPLER=always_on \
   --set-env-vars GOOGLE_GENAI_USE_VERTEXAI="true"
 ORCHESTRATOR_URL=$(gcloud run services describe ${PREFIX}orchestrator --project $GOOGLE_CLOUD_PROJECT --region $REGION --format='value(status.url)')
 
@@ -94,4 +102,5 @@ gcloud run deploy ${PREFIX}course-creator \
   --allow-unauthenticated \
   --set-env-vars AGENT_SERVER_URL=$ORCHESTRATOR_URL \
   --set-env-vars GOOGLE_CLOUD_PROJECT="${GOOGLE_CLOUD_PROJECT}" \
-  --set-env-vars OTEL_RESOURCE_ATTRIBUTES=deployment.environment.name=cloudrun
+  --set-env-vars OTEL_RESOURCE_ATTRIBUTES=deployment.environment.name=cloudrun \
+  --set-env-vars OTEL_TRACES_SAMPLER=always_on

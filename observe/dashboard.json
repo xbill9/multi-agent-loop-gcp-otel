@@ -16,7 +16,7 @@
                 "plotType": "LINE",
                 "targetAxis": "Y1",
                 "timeSeriesQuery": {
-                  "prometheusQuery": "sum by (job)(increase({\"gen_ai.client.token.usage_sum\",\"gen_ai.token.type\"=\"input\",job=~\"researcher|judge|content_builder\"}[${__interval}]))",
+                  "prometheusQuery": "sum by (agent)(label_replace(label_replace(sum by (job)(increase({\"gen_ai.client.token.usage_sum\",\"gen_ai.token.type\"=\"input\",job=~\"(otel-)?(researcher|judge|content[-_]builder)\"}[${__interval}])), \"agent\", \"content_builder\", \"job\", \"(otel-)?content.builder\"), \"agent\", \"$2\", \"job\", \"(otel-)?(researcher|judge)\"))",
                   "unitOverride": "tokens"
                 }
               }
@@ -40,7 +40,7 @@
                 "plotType": "LINE",
                 "targetAxis": "Y1",
                 "timeSeriesQuery": {
-                  "prometheusQuery": "sum by (job)(increase({\"gen_ai.client.token.usage_sum\",\"gen_ai.token.type\"=\"output\",job=~\"researcher|judge|content_builder\"}[${__interval}]))",
+                  "prometheusQuery": "sum by (agent)(label_replace(label_replace(sum by (job)(increase({\"gen_ai.client.token.usage_sum\",\"gen_ai.token.type\"=\"output\",job=~\"(otel-)?(researcher|judge|content[-_]builder)\"}[${__interval}])), \"agent\", \"content_builder\", \"job\", \"(otel-)?content.builder\"), \"agent\", \"$2\", \"job\", \"(otel-)?(researcher|judge)\"))",
                   "unitOverride": "tokens"
                 }
               }
@@ -64,7 +64,7 @@
                 "plotType": "LINE",
                 "targetAxis": "Y1",
                 "timeSeriesQuery": {
-                  "prometheusQuery": "sum by (job)(increase({\"gen_ai.invoke_agent.duration_count\",job=~\"researcher|judge|content_builder\"}[${__interval}]))",
+                  "prometheusQuery": "sum by (agent)(label_replace(label_replace(sum by (job)(increase({\"gen_ai.invoke_agent.duration_count\",job=~\"(otel-)?(researcher|judge|content[-_]builder)\"}[${__interval}])), \"agent\", \"content_builder\", \"job\", \"(otel-)?content.builder\"), \"agent\", \"$2\", \"job\", \"(otel-)?(researcher|judge)\"))",
                   "unitOverride": "runs"
                 }
               }
@@ -88,7 +88,7 @@
                 "plotType": "LINE",
                 "targetAxis": "Y1",
                 "timeSeriesQuery": {
-                  "prometheusQuery": "histogram_quantile(0.95, sum by (job, le)(rate({\"gen_ai.client.operation.duration_bucket\",job=~\"researcher|judge|content_builder\"}[${__interval}])))",
+                  "prometheusQuery": "histogram_quantile(0.95, sum by (agent, le)(label_replace(label_replace(sum by (job, le)(rate({\"gen_ai.client.operation.duration_bucket\",job=~\"(otel-)?(researcher|judge|content[-_]builder)\"}[${__interval}])), \"agent\", \"content_builder\", \"job\", \"(otel-)?content.builder\"), \"agent\", \"$2\", \"job\", \"(otel-)?(researcher|judge)\")))",
                   "unitOverride": "s"
                 }
               }
@@ -112,7 +112,7 @@
                 "plotType": "LINE",
                 "targetAxis": "Y1",
                 "timeSeriesQuery": {
-                  "prometheusQuery": "sum by (\"gen_ai.agent.name\")(increase({\"gen_ai.invoke_agent.duration_count\",job=\"orchestrator\",\"gen_ai.agent.name\"=\"course_creation_pipeline\"}[${__interval}]))",
+                  "prometheusQuery": "sum by (\"gen_ai.agent.name\")(increase({\"gen_ai.invoke_agent.duration_count\",job=~\"(otel-)?orchestrator\",\"gen_ai.agent.name\"=\"course_creation_pipeline\"}[${__interval}]))",
                   "unitOverride": "runs"
                 }
               }
@@ -136,7 +136,7 @@
                 "plotType": "LINE",
                 "targetAxis": "Y1",
                 "timeSeriesQuery": {
-                  "prometheusQuery": "histogram_quantile(0.5, sum by (le)(rate({\"gen_ai.invoke_workflow.duration_bucket\",job=\"orchestrator\"}[${__interval}])))",
+                  "prometheusQuery": "histogram_quantile(0.5, sum by (le)(rate({\"gen_ai.invoke_workflow.duration_bucket\",job=~\"(otel-)?orchestrator\"}[${__interval}])))",
                   "unitOverride": "s"
                 },
                 "legendTemplate": "p50"
@@ -145,7 +145,7 @@
                 "plotType": "LINE",
                 "targetAxis": "Y1",
                 "timeSeriesQuery": {
-                  "prometheusQuery": "histogram_quantile(0.95, sum by (le)(rate({\"gen_ai.invoke_workflow.duration_bucket\",job=\"orchestrator\"}[${__interval}])))",
+                  "prometheusQuery": "histogram_quantile(0.95, sum by (le)(rate({\"gen_ai.invoke_workflow.duration_bucket\",job=~\"(otel-)?orchestrator\"}[${__interval}])))",
                   "unitOverride": "s"
                 },
                 "legendTemplate": "p95"

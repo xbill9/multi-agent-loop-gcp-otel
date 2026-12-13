@@ -28,12 +28,26 @@ TRACE_API = "https://cloudtrace.googleapis.com/v1/projects/{project}/traces"
 LOG_API = "https://logging.googleapis.com/v2/entries:list"
 PROM_API = "https://monitoring.googleapis.com/v1/projects/{project}/location/global/prometheus/api/v1"
 DASHBOARD_NAME = "ADK course creator (OpenTelemetry)"
-ROOT_SPAN = "POST /api/chat_stream"
+# The web app's own span, and on Cloud Run the front end's span above it.
+ROOT_SPANS = ("POST /api/chat_stream", "/api/chat_stream")
 
 # Fixed order: a service keeps its colour on every panel and in the waterfall.
-SERVICES = ["researcher", "judge", "content_builder", "orchestrator", "web"]
+SERVICES = ["researcher", "judge", "content_builder", "orchestrator", "web", "cloud_run"]
 AGENTS = SERVICES[:3]
-_AGENT_JOBS = 'job=~"researcher|judge|content_builder"'
+
+# The metric's `job` label is the service name: `researcher` locally, `otel-researcher`
+# and `otel-content-builder` on Cloud Run. Match both, and fold them into one `agent`
+# label so each agent is one series wherever it ran.
+_AGENT_JOBS = 'job=~"(otel-)?(researcher|judge|content[-_]builder)"'
+_ORCHESTRATOR = 'job=~"(otel-)?orchestrator"'
+
+
+def _by_agent(expr, extra=""):
+    """sum by (agent[, extra]) of a `sum by (job[, extra])` expression."""
+    named = ('label_replace(label_replace(%s, "agent", "content_builder", "job", "(otel-)?content.builder"), '
+             '"agent", "$2", "job", "(otel-)?(researcher|judge)")' % expr)
+    return f"sum by (agent{extra})({named})"
+
 
 # One list of panels. {w} is the window each point covers: ${__interval} on the
 # Cloud Monitoring dashboard, the step in seconds in the local viewer.
@@ -42,35 +56,36 @@ PANELS = [
         "id": "input_tokens",
         "title": "Gemini input tokens per agent",
         "unit": "tokens",
-        "query": 'sum by (job)(increase({"gen_ai.client.token.usage_sum","gen_ai.token.type"="input",%s}[{w}]))' % _AGENT_JOBS,
-        "series": "job",
+        "query": _by_agent('sum by (job)(increase({"gen_ai.client.token.usage_sum","gen_ai.token.type"="input",%s}[{w}]))' % _AGENT_JOBS),
+        "series": "agent",
     },
     {
         "id": "output_tokens",
         "title": "Gemini output tokens per agent",
         "unit": "tokens",
-        "query": 'sum by (job)(increase({"gen_ai.client.token.usage_sum","gen_ai.token.type"="output",%s}[{w}]))' % _AGENT_JOBS,
-        "series": "job",
+        "query": _by_agent('sum by (job)(increase({"gen_ai.client.token.usage_sum","gen_ai.token.type"="output",%s}[{w}]))' % _AGENT_JOBS),
+        "series": "agent",
     },
     {
         "id": "agent_runs",
         "title": "Agent runs",
         "unit": "runs",
-        "query": 'sum by (job)(increase({"gen_ai.invoke_agent.duration_count",%s}[{w}]))' % _AGENT_JOBS,
-        "series": "job",
+        "query": _by_agent('sum by (job)(increase({"gen_ai.invoke_agent.duration_count",%s}[{w}]))' % _AGENT_JOBS),
+        "series": "agent",
     },
     {
         "id": "gemini_latency",
         "title": "Gemini call latency, p95",
         "unit": "s",
-        "query": 'histogram_quantile(0.95, sum by (job, le)(rate({"gen_ai.client.operation.duration_bucket",%s}[{w}])))' % _AGENT_JOBS,
-        "series": "job",
+        "query": "histogram_quantile(0.95, %s)" % _by_agent(
+            'sum by (job, le)(rate({"gen_ai.client.operation.duration_bucket",%s}[{w}]))' % _AGENT_JOBS, ", le"),
+        "series": "agent",
     },
     {
         "id": "course_runs",
         "title": "Courses built",
         "unit": "runs",
-        "query": 'sum by ("gen_ai.agent.name")(increase({"gen_ai.invoke_agent.duration_count",job="orchestrator","gen_ai.agent.name"="course_creation_pipeline"}[{w}]))',
+        "query": 'sum by ("gen_ai.agent.name")(increase({"gen_ai.invoke_agent.duration_count",%s,"gen_ai.agent.name"="course_creation_pipeline"}[{w}]))' % _ORCHESTRATOR,
         "series": "gen_ai.agent.name",
     },
     {
@@ -78,8 +93,8 @@ PANELS = [
         "title": "Course run duration (orchestrator), p50 and p95",
         "unit": "s",
         "queries": [
-            ("p50", 'histogram_quantile(0.5, sum by (le)(rate({"gen_ai.invoke_workflow.duration_bucket",job="orchestrator"}[{w}])))'),
-            ("p95", 'histogram_quantile(0.95, sum by (le)(rate({"gen_ai.invoke_workflow.duration_bucket",job="orchestrator"}[{w}])))'),
+            ("p50", 'histogram_quantile(0.5, sum by (le)(rate({"gen_ai.invoke_workflow.duration_bucket",%s}[{w}])))' % _ORCHESTRATOR),
+            ("p95", 'histogram_quantile(0.95, sum by (le)(rate({"gen_ai.invoke_workflow.duration_bucket",%s}[{w}])))' % _ORCHESTRATOR),
         ],
     },
 ]
@@ -124,9 +139,10 @@ class Cloud:
             r.raise_for_status()
             body = r.json()
             for t in body.get("traces", []):
-                for s in t["spans"]:
-                    if s["name"] == ROOT_SPAN:
-                        out.append({"trace_id": t["traceId"], "start": s["startTime"], "seconds": _seconds(s)})
+                roots = [s for s in t["spans"] if s["name"] in ROOT_SPANS]
+                if roots:
+                    s = min(roots, key=lambda r: r["startTime"])
+                    out.append({"trace_id": t["traceId"], "start": s["startTime"], "seconds": _seconds(s)})
             if not body.get("nextPageToken"):
                 break
             params["pageToken"] = body["nextPageToken"]
@@ -183,14 +199,20 @@ class Cloud:
             body["pageToken"] = page["nextPageToken"]
         out = []
         for e in entries:
-            text = e.get("textPayload") or json.dumps(e.get("jsonPayload") or {})
+            http = e.get("httpRequest")
+            if http:  # Cloud Run's request log: one line per request its front end served
+                text = (f'{http.get("requestMethod", "")} {http.get("requestUrl", "")} '
+                        f'{http.get("status", "")} {http.get("latency", "")}').strip()
+            else:
+                text = e.get("textPayload") or json.dumps(e.get("jsonPayload") or {})
             out.append({
                 "time": e.get("timestamp"),
                 "severity": e.get("severity", "DEFAULT"),
-                "service": e.get("resource", {}).get("labels", {}).get("job")
-                or e.get("otel", {}).get("resource", {}).get("attributes", {}).get("service.name", "?"),
+                "service": service_name(e.get("resource", {}).get("labels", {}).get("job")
+                                        or e.get("resource", {}).get("labels", {}).get("service_name")
+                                        or e.get("otel", {}).get("resource", {}).get("attributes", {}).get("service.name", "?")),
                 "span_id": e.get("spanId"),
-                "log": e.get("logName", "").split("/")[-1],
+                "log": urllib.parse.unquote(e.get("logName", "").split("/")[-1]),
                 "text": text,
             })
         return out
@@ -257,10 +279,16 @@ def _seconds(span):
     return (_ts(span["endTime"]) - _ts(span["startTime"])).total_seconds()
 
 
+def service_name(name):
+    """otel-content-builder on Cloud Run, content_builder locally: one name."""
+    return name.removeprefix("otel-").replace("-", "_").replace("course_creator", "web")
+
+
 def service(span):
     labels = span.get("labels", {})
-    name = labels.get("service.name") or labels.get("g.co/r/cloud_run_revision/service_name") or "?"
-    return name.removeprefix("otel-").replace("-", "_").replace("course_creator", "web")
+    if labels.get("/component") == "AppServer":
+        return "cloud_run"  # the front end's own span for each request it sampled
+    return service_name(labels.get("service.name") or labels.get("g.co/r/cloud_run_revision/service_name") or "?")
 
 
 def operation(span):
