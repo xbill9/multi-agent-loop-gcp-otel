@@ -34,9 +34,13 @@ def _patch_get_logger() -> None:
     instrumenting_library_version to name and version. google-adk 2.16.1 calls it
     with the old names at import time (telemetry/tracing.py) and caps the api at
     1.45.2 for that reason. Accept both. Must run before ADK is imported."""
+    import inspect
+
     original = _logs.get_logger
     if getattr(original, "_accepts_old_names", False):
         return
+    if "instrumenting_module_name" in inspect.signature(original).parameters:
+        return  # opentelemetry-api 1.45 or older: ADK's call already fits
 
     def get_logger(*args, instrumenting_module_name=None, instrumenting_library_version=None, **kwargs):
         if instrumenting_module_name is not None:

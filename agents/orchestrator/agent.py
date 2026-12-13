@@ -1,11 +1,13 @@
-import os
 import json
+import logging
+import os
 from typing import AsyncGenerator
 from google.adk.agents import BaseAgent, LoopAgent, SequentialAgent
 from google.adk.agents.remote_a2a_agent import RemoteA2aAgent
 from google.adk.events import Event, EventActions
 from google.adk.agents.invocation_context import InvocationContext
 from google.adk.agents.callback_context import CallbackContext
+from opentelemetry import trace
 
 from authenticated_httpx import create_authenticated_client
 
@@ -71,12 +73,71 @@ content_builder_url = os.environ.get(
     "CONTENT_BUILDER_AGENT_CARD_URL",
     "http://localhost:8003/.well-known/agent.json"
 )
+# What the content builder is sent. ADK sends a remote agent the session history
+# back to that agent's last reply; the builder runs once, so by default it reads
+# every round: each research version and each verdict.
+#   BUILDER_HISTORY=full   (default) that whole history
+#   BUILDER_HISTORY=final  the user's request, the last research and the last verdict
+# Both variants are measured on every call: their sizes go on the orchestrator's
+# invoke_agent content_builder span and in a log line, and with
+# BUILDER_CAPTURE_DIR set both texts are written there as JSON for replay.
+BUILDER_HISTORY = os.environ.get("BUILDER_HISTORY", "full")
+
+
+def _has_text(event) -> bool:
+    return bool(event.content and any(p.text and not p.thought for p in event.content.parts or []))
+
+
+def _final_round_only(events):
+    """The user's messages, the last researcher reply and the last judge reply."""
+    last = {}
+    for i, event in enumerate(events):
+        if event.author in ("researcher", "judge") and _has_text(event):
+            last[event.author] = i
+    return [e for i, e in enumerate(events) if e.author == "user" or i in last.values()]
+
+
+def _texts(parts):
+    from google.adk.a2a import _compat
+
+    return [_compat.part_text(p) for p in parts if _compat.is_text_part(p)]
+
+
+def build_content_builder_message(ctx, name, part_converter):
+    full_parts, context_id = content_builder._construct_message_parts_from_session(ctx)
+    final_session = ctx.session.model_copy(update={"events": _final_round_only(ctx.session.events)})
+    final_parts, _ = content_builder._construct_message_parts_from_session(
+        ctx.model_copy(update={"session": final_session})
+    )
+    rounds = sum(1 for e in ctx.session.events if e.author == "researcher" and _has_text(e))
+    full_text, final_text = _texts(full_parts), _texts(final_parts)
+    sizes = {
+        "builder.history": BUILDER_HISTORY,
+        "builder.research_rounds": rounds,
+        "builder.full.parts": len(full_text),
+        "builder.full.chars": sum(map(len, full_text)),
+        "builder.final.parts": len(final_text),
+        "builder.final.chars": sum(map(len, final_text)),
+    }
+    span = trace.get_current_span()
+    span.set_attributes(sizes)
+    trace_id = format(span.get_span_context().trace_id, "032x")
+    logging.getLogger(__name__).info("content_builder message: %s", json.dumps(sizes))
+    capture = os.environ.get("BUILDER_CAPTURE_DIR")
+    if capture:
+        os.makedirs(capture, exist_ok=True)
+        with open(os.path.join(capture, f"{trace_id}.json"), "w") as f:
+            json.dump({"trace_id": trace_id, **sizes, "full": full_text, "final": final_text}, f, indent=1)
+    return (final_parts if BUILDER_HISTORY == "final" else full_parts), context_id
+
+
 content_builder = RemoteA2aAgent(
     name="content_builder",
     agent_card=content_builder_url,
     description="Builds the course.",
     # IMPORTANT: httpx client with Id Token Authentication
-    httpx_client=create_authenticated_client(content_builder_url)
+    httpx_client=create_authenticated_client(content_builder_url),
+    context_builder=build_content_builder_message,
 )
 
 # --- Local Orchestration Agents ---
