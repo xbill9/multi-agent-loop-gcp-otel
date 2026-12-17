@@ -215,6 +215,8 @@ span = trace.get_current_span()
 span.set_attributes(sizes)
 ```
 
+On Cloud Run, the span for one course reads:
+
 ```plaintext
 Sourdough bread  builder.history=full builder.research_rounds=2
                  builder.full.parts=9 builder.full.chars=11442

@@ -458,8 +458,9 @@ research round and every verdict. The orchestrator measures that message
 and puts its size on its own <code>invoke_agent content_builder</code>
 span:</p>
 <pre class="python"><code>span = trace.get_current_span()
-span.set_attributes(sizes)
-Sourdough bread  builder.history=full builder.research_rounds=2
+span.set_attributes(sizes)</code></pre>
+<p>On Cloud Run, the span for one course reads:</p>
+<pre class="plaintext"><code>Sourdough bread  builder.history=full builder.research_rounds=2
                  builder.full.parts=9 builder.full.chars=11442
                  builder.final.parts=5 builder.final.chars=5514</code></pre>
 <p>That Sourdough run on Cloud Run had two research rounds, and the
