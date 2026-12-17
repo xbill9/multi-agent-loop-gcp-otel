@@ -1,0 +1,15 @@
+OpenTelemetry for a Four-Agent ADK App: Cloud Trace, Logging, Monitoring and the Settings That Shape Them
+
+A Google ADK researcher, judge, content builder and orchestrator talk over A2A, locally and on Cloud Run. One OpenTelemetry setup sends every span, log line and metric to Google Cloud, and five settings decide what arrives.
+
+What is in it:
+
+- 🟢 One Cloud Trace trace per course across five services, with every Gemini call's model and tokens, and service.version naming the package versions
+- 🟢 Every Python log line in Cloud Logging under its trace and span id; one Cloud Run course wrote 32 lines from four log names
+- 🟢 14 GenAI metrics in Cloud Monitoring, charted by one dashboard and a local viewer from the same PromQL
+- ⚠️ On Cloud Run the default sampler dropped the orchestrator's spans in two runs of three; OTEL_TRACES_SAMPLER=always_on fixed it
+
+dev.to: https://dev.to/xbill/opentelemetry-for-a-four-agent-adk-app-cloud-trace-logging-monitoring-and-the-settings-that-2gf3
+Medium: https://medium.com/@xbill999/opentelemetry-for-a-four-agent-adk-app-cloud-trace-logging-monitoring-and-the-settings-that-8c1d6bdccf5d
+Substack: https://xbill9.substack.com/p/opentelemetry-for-a-four-agent-adk
+GitHub: https://github.com/xbill9/multi-agent-loop-gcp-otel

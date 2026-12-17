@@ -1,6 +1,7 @@
 devto = https://dev.to/xbill/opentelemetry-for-a-four-agent-adk-app-cloud-trace-logging-monitoring-and-the-settings-that-2gf3
 repo = https://github.com/xbill9/multi-agent-loop-gcp-otel
-medium = PENDING
-substack = PENDING
-linkedin-article = PENDING
+medium = https://medium.com/@xbill999/opentelemetry-for-a-four-agent-adk-app-cloud-trace-logging-monitoring-and-the-settings-that-8c1d6bdccf5d
+substack = https://xbill9.substack.com/p/opentelemetry-for-a-four-agent-adk
+linkedin-article = https://www.linkedin.com/pulse/opentelemetry-four-agent-adk-app-cloud-trace-logging-settings-mclean-rzlcc/
 builder = SKIP
+linkedin = https://www.linkedin.com/feed/update/urn:li:activity:7539370142938591232/
