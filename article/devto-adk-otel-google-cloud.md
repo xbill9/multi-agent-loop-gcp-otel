@@ -233,11 +233,11 @@ That Sourdough run on Cloud Run had two research rounds, and the content builder
 
 | | Waterfall | Log lines | Metrics over time | Starts a run | Needs |
 | :--- | :---: | :---: | :---: | :---: | :--- |
-| Cloud Trace explorer | 🥇 | linked | ❌ | ❌ | Console access |
-| Logs Explorer | ❌ | 🥇 every log name | ❌ | ❌ | Console access |
-| Monitoring dashboard | ❌ | `adk-otel` panel | 🥇 | ❌ | `make dashboard` once |
-| `make demo` | text | 🥈 | ❌ | 🥇 | A terminal |
-| `make viewer` | 🥈 | 🥈 per span | 🥈 same queries | 🥇 | `localhost:8080` |
+| Cloud Trace explorer | 🥇 best | linked | ❌ no | ❌ no | Console access |
+| Logs Explorer | ❌ no | 🥇 every log name | ❌ no | ❌ no | Console access |
+| Monitoring dashboard | ❌ no | `adk-otel` panel | 🥇 best | ❌ no | `make dashboard` once |
+| `make demo` | text | 🥈 good | ❌ no | 🥇 best | A terminal |
+| `make viewer` | 🥈 good | 🥈 per span | 🥈 same queries | 🥇 best | `localhost:8080` |
 
 ---
 

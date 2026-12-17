@@ -1,0 +1,561 @@
+<!DOCTYPE html>
+<html xmlns="http://www.w3.org/1999/xhtml">
+<head>
+  <meta charset="utf-8" />
+  <meta name="generator" content="pandoc 3.14" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes" />
+  <title>OpenTelemetry for a Four-Agent ADK App: Cloud Trace, Logging, Monitoring and the Settings That Shape Them</title>
+  <meta name="description" content="A Google ADK researcher, judge, content builder and orchestrator talk over A2A, locally and on Cloud Run. One OpenTelemetry setup sends every span, log line and metric to Google Cloud, and five settings decide what arrives." />
+  <style>
+    /* Default styles provided by pandoc.
+    ** See https://pandoc.org/MANUAL.html#variables-for-html for config info.
+    */
+    html {
+      color: #1a1a1a;
+      color: light-dark(#1a1a1a, #fdfdfd);
+      background-color: #fdfdfd;
+      background-color: light-dark(#fdfdfd, #1a1a1a);
+      color-scheme: light dark;
+    }
+    body {
+      margin: 0 auto;
+      max-width: 36em;
+      padding-left: 50px;
+      padding-right: 50px;
+      padding-top: 50px;
+      padding-bottom: 50px;
+      hyphens: auto;
+      overflow-wrap: break-word;
+      text-rendering: optimizeLegibility;
+      font-kerning: normal;
+    }
+    @media (max-width: 600px) {
+      body {
+        font-size: 0.9em;
+        padding: 12px;
+      }
+      h1 {
+        font-size: 1.8em;
+      }
+    }
+    p {
+      margin: 1em 0;
+    }
+    a, a:visited {
+      color: inherit;
+    }
+    img {
+      max-width: 100%;
+    }
+    svg {
+      height: auto;
+      max-width: 100%;
+    }
+    h1, h2, h3, h4, h5, h6 {
+      margin-top: 1.4em;
+    }
+    h5, h6 {
+      font-size: 1em;
+      font-style: italic;
+    }
+    h6 {
+      font-weight: normal;
+    }
+    ol, ul {
+      padding-left: 1.7em;
+      margin-top: 1em;
+    }
+    li > ol, li > ul {
+      margin-top: 0;
+    }
+    blockquote {
+      margin: 1em 0 1em 1.7em;
+      padding-left: 1em;
+      border-left: 2px solid;
+      border-color: #e6e6e6;
+      border-color: light-dark(#e6e6e6, #4c4c4c);
+      color: #606060;
+      color: light-dark(#606060, #b6b6b6);
+    }
+    code {
+      white-space: pre-wrap;
+      font-family: Menlo, Monaco, Consolas, 'Lucida Console', monospace;
+      font-size: 85%;
+      margin: 0;
+      hyphens: manual;
+    }
+    pre {
+      margin: 1em 0;
+      overflow: auto;
+    }
+    pre code {
+      padding: 0;
+      overflow: visible;
+      overflow-wrap: normal;
+    }
+    .sourceCode {
+     background-color: transparent;
+     overflow: visible;
+    }
+    hr {
+      border: none;
+      border-top: 1px solid currentColor;
+      height: 1px;
+      margin: 1em 0;
+    }
+    table {
+      margin: 1em 0;
+      border-collapse: collapse;
+      width: 100%;
+      overflow-x: auto;
+      display: block;
+      font-variant-numeric: lining-nums tabular-nums;
+    }
+    table caption {
+      margin-bottom: 0.75em;
+    }
+    tbody {
+      margin-top: 0.5em;
+      border-top: 1px solid currentColor;
+      border-bottom: 1px solid currentColor;
+    }
+    th {
+      border-top: 1px solid currentColor;
+      padding: 0.25em 0.5em 0.25em 0.5em;
+    }
+    td {
+      padding: 0.125em 0.5em 0.25em 0.5em;
+    }
+    header {
+      margin-bottom: 4em;
+      text-align: center;
+    }
+    #TOC li {
+      list-style: none;
+    }
+    #TOC ul {
+      padding-left: 1.3em;
+    }
+    #TOC > ul {
+      padding-left: 0;
+    }
+    #TOC a:not(:hover) {
+      text-decoration: none;
+    }
+    span.smallcaps{font-variant: small-caps;}
+    em, em em em, em em em em em {
+      font-style: italic;
+    }
+    em em, em em em em {
+      font-style: normal;
+    }
+    div.columns{display: flex; gap: 1.5em;}
+    div.column{flex: auto;}
+    @media screen {
+    div.columns{gap: min(4vw, 1.5em);}
+    div.column{overflow-x: auto;}
+    }
+    div.hanging-indent{margin-left: 1.5em; text-indent: -1.5em;}
+    /* The extra [class] is a hack that increases specificity enough to
+       override a similar rule in reveal.js */
+    ul.task-list[class]{list-style: none;}
+    ul.task-list li input[type="checkbox"] {
+      font-size: inherit;
+      width: 0.8em;
+      margin: 0 0.8em 0.2em -1.6em;
+      vertical-align: middle;
+    }
+    @media print {
+      html {
+        color-scheme: light only;
+      }
+      html, body, pre, code {
+        background-color: transparent;
+      }
+      body, a, a:visited, blockquote {
+        color: black;
+      }
+      pre, code {
+        padding: 0;
+      }
+      p, h2, h3 {
+        orphans: 3;
+        widows: 3;
+      }
+      h2, h3, h4 {
+        page-break-after: avoid;
+      }
+    }  </style>
+  <style>
+    body{font-family:-apple-system,'Segoe UI',Roboto,'Liberation Sans',Arial,sans-serif;
+         font-size:18px;line-height:1.58;max-width:42em;color:#242424;}
+    h1,h2,h3,h4{font-weight:700;line-height:1.25;margin-top:1.8em;}
+    h4{font-size:1.25em;}
+    img{max-width:100%;height:auto;display:block;margin:1.6em 0;}
+    pre{background:#f7f7f7;border:1px solid #e6e6e6;border-radius:4px;
+        padding:12px 14px;overflow-x:auto;font-size:14px;line-height:1.45;}
+    code{font-family:'Liberation Mono',Menlo,Consolas,monospace;}
+    :not(pre)>code{background:#f2f2f2;padding:1px 5px;border-radius:3px;font-size:.9em;}
+    blockquote{border-left:3px solid #ddd;margin-left:0;padding-left:1em;color:#555;}
+    hr{border:0;border-top:1px solid #e6e6e6;margin:2.4em 0;}
+  </style>
+</head>
+<body>
+<p>This article instruments a multi-agent system built with Google's
+Agent Development Kit (ADK) with OpenTelemetry and sends it to Google
+Cloud: Cloud Trace, Cloud Logging and Cloud Monitoring. Four agents
+research a topic, judge the research and write a course, each one its
+own service, and every request becomes one trace across all of them.</p>
+<figure><img src="https://raw.githubusercontent.com/xbill9/multi-agent-loop-gcp-otel/main/article/medium/img/devto-cover.46220fcd.jpg" alt="OpenTelemetry for a Four-Agent ADK App: Cloud Trace, Logging, Monitoring and the Settings That Shape Them" /></figure>
+<p><a
+href="https://github.com/xbill9/multi-agent-loop-gcp-otel">https://github.com/xbill9/multi-agent-loop-gcp-otel</a></p>
+<p><strong>ADK exports its own agent, model and tool spans, its GenAI
+metrics and its log lines with one flag, <code>--otel_to_cloud</code>.
+Two OpenTelemetry instrumentations join the services into one trace, and
+five settings decide what reaches Google Cloud.</strong> On Cloud Run
+the default sampler left the orchestrator with 1 span in two of three
+runs; with <code>OTEL_TRACES_SAMPLER=always_on</code> it recorded 12 to
+17 in every run. a2a-sdk's own tracing turns a 33-span run into 237
+spans. Capturing message content makes the GenAI log entries 8.35 times
+larger. Without <code>cloud.region</code> every local metric export
+fails with <code>400 Bad Request</code>. Three ways to see the result
+come with the repo: a Cloud Monitoring dashboard, <code>make demo</code>
+in the terminal, and a local viewer in the browser.</p>
+<hr />
+<h4 id="what-is-being-traced">What Is Being Traced?</h4>
+<p>The app is the course creator from Google's Production-Ready AI
+Roadshow codelab, updated for ADK 2.x: type a topic, get a structured
+course.</p>
+<p><img src="https://raw.githubusercontent.com/xbill9/multi-agent-loop-gcp-otel/main/article/medium/img/devto-adk-otel-google-cloud-table-1.png"
+alt="Table: Service, Built with, Role" /></p>
+<p>Every agent runs <code>gemini-3-flash-preview</code> on Vertex AI.
+The orchestrator reaches the other three over A2A, so one course crosses
+five services. The same app with Sentry in place of Google Cloud is in
+<a
+href="https://dev.to/xbill/tracing-a-four-agent-adk-course-creator-across-cloud-run-with-sentry-k3j">Tracing
+a Four-Agent ADK Course Creator Across Cloud Run With Sentry</a>.</p>
+<hr />
+<h4 id="at-this-point-you-should-have">At This Point You Should
+Have…</h4>
+<ul>
+<li>Python 3.11 or later, and <code>gcloud</code> with application
+default credentials
+(<code>gcloud auth application-default login</code>)</li>
+<li>A Google Cloud project with Vertex AI and the Telemetry API
+(<code>telemetry.googleapis.com</code>) enabled</li>
+<li>The repository cloned and <code>make install</code> run</li>
+</ul>
+<p>Every run below used google-adk 2.16.1, google-genai 3.9.0, a2a-sdk
+1.3.1 and opentelemetry-sdk 1.46.1.</p>
+<hr />
+<h4 id="step-1--turn-on-adks-export-with---otel_to_cloud">Step 1 — Turn
+On ADK's Export With <code>--otel_to_cloud</code></h4>
+<p>Each agent starts with ADK's API server and one flag:</p>
+<pre class="bash"><code>python3 adk_app.py --port 8001 --otel_to_cloud --a2a .</code></pre>
+<p>With it, ADK builds an OpenTelemetry tracer, logger and meter, and
+exports all three over OTLP to the Telemetry API. That gives, per
+service:</p>
+<ul>
+<li>an <code>invoke_agent</code> span for every agent run and an
+<code>invoke_workflow</code> span for every pipeline</li>
+<li>a <code>generate_content</code> span for every Gemini call, with the
+model and the input and output tokens</li>
+<li>an <code>execute_tool</code> span for every tool call</li>
+<li>14 GenAI metrics in Cloud Monitoring, among them token usage, Gemini
+call latency and agent run duration</li>
+<li>one <code>gen_ai.client.inference.operation.details</code> log entry
+per Gemini call</li>
+</ul>
+<p>ADK records the Gemini spans itself. Its start-up log says so on
+google-genai 3.9.0:</p>
+<pre class="plaintext"><code>Skipping GoogleGenAiSdkInstrumentor (This instrumentation only instruments &quot;google-genai&gt;=1.32.0,&lt;3&quot;, but currently installed version (&quot;google-genai 3.9.0&quot;) falls outside of that range, so nothing can be instrumented.); ADK records telemetry spans itself.</code></pre>
+<p>google-adk 2.16.1 declares
+<code>opentelemetry-api&gt;=1.39,&lt;=1.45.2</code>, because 1.46
+renamed <code>get_logger</code>'s keyword arguments and ADK calls it
+with the old ones. <code>shared/gcp_telemetry.py</code> patches
+<code>get_logger</code> to accept both, and every
+<code>pyproject.toml</code> lifts the cap with
+<code>[tool.uv] override-dependencies</code>, so the services run
+opentelemetry 1.46.1.</p>
+<hr />
+<h4 id="step-2--one-trace-across-five-services">Step 2 — One Trace
+Across Five Services</h4>
+<p>ADK's spans stop at the service boundary. Two instrumentations carry
+the trace across it: httpx puts a W3C <code>traceparent</code> header on
+every outgoing call, A2A included, and FastAPI reads it on the way
+in:</p>
+<pre class="python"><code>def configure(service: str) -&gt; None:
+    &quot;&quot;&quot;Names the service before any provider is built. Call first.&quot;&quot;&quot;
+    os.environ.setdefault(&quot;OTEL_SERVICE_NAME&quot;, service)
+    extra = f&quot;service.version={release()}&quot;
+    current = os.environ.get(&quot;OTEL_RESOURCE_ATTRIBUTES&quot;)
+    os.environ[&quot;OTEL_RESOURCE_ATTRIBUTES&quot;] = f&quot;{current},{extra}&quot; if current else extra
+    from opentelemetry.instrumentation.httpx import HTTPXClientInstrumentor
+ 
+    HTTPXClientInstrumentor().instrument()</code></pre>
+<p><code>service.version</code> is <code>adk-2.16.1_genai-3.9.0</code>,
+read from the installed packages at start-up, so every span and log line
+says which versions produced it. The web app has no ADK, so
+<code>setup_providers()</code> builds the same OTLP exporters for
+it.</p>
+<p>Gemini's built-in <code>google_search</code> runs inside the model
+call on Google's side, and no tool callback fires for it.
+<code>GcpTelemetryPlugin</code>, an ADK plugin, reads the queries Gemini
+returns in <code>grounding_metadata</code> and records an
+<code>execute_tool google_search</code> span, with a log line such as
+<code>google_search: 4 queries, 18 sources</code>.</p>
+<hr />
+<h4 id="step-3--logs-linked-to-the-trace">Step 3 — Logs Linked to the
+Trace</h4>
+<p>An OpenTelemetry <code>LoggingHandler</code> on the root logger sends
+every Python log line through ADK's log exporter, carrying the trace id
+and span id it was written under. One course on Cloud Run wrote 32 lines
+under its trace, from four log names:</p>
+<p><img src="https://raw.githubusercontent.com/xbill9/multi-agent-loop-gcp-otel/main/article/medium/img/devto-adk-otel-google-cloud-table-2.png"
+alt="Table: Log name, Lines, Written by" /></p>
+<p>The <code>trace</code> field holds the bare trace id on the
+OpenTelemetry lines and
+<code>projects/&lt;project&gt;/traces/&lt;id&gt;</code> on Cloud Run's
+request lines, so the query matches both forms: 25 lines carry the first
+and 7 the second. With no time bound, <code>entries.list</code> answered
+five pages in a row with no entries and another page token, so the
+repo's reader starts the search a minute before the trace.</p>
+<hr />
+<h4 id="step-4--run-it-locally-and-read-the-trace-back">Step 4 — Run It
+Locally and Read the Trace Back</h4>
+<pre class="bash"><code>make run          # five services in the background, UI on http://localhost:8000
+make demo TOPIC=Curling</code></pre>
+<p><code>make demo</code> sends the topic with a
+<code>traceparent</code> carrying a fresh trace id. The web app's
+FastAPI instrumentation continues it, so the trace id is known before
+the run starts. When the course comes back, the script polls Cloud Trace
+until the span count stops changing, then prints the waterfall, the
+tokens per agent, the log lines and the console links:</p>
+<pre class="plaintext"><code>42 spans over 58.4 s, 5 Gemini calls, 2 research round(s)
+spans per service: content_builder 4, judge 8, orchestrator 17, researcher 10, web 3
+Gemini tokens      input  output
+  researcher         1411    3356
+  judge              3913    2060
+  content_builder    2784    1820
+  total              8108    7236</code></pre>
+<p>That run needed two research rounds. A one-round run of the same
+topic came to 33 spans over 49.1 s.</p>
+<hr />
+<h4 id="step-5--deploy-to-cloud-run">Step 5 — Deploy to Cloud Run</h4>
+<pre class="bash"><code>make deploy       # otel-researcher, otel-judge, otel-content-builder, otel-orchestrator, otel-course-creator</code></pre>
+<p>Every service runs with <code>--no-cpu-throttling</code>, because the
+exporters send from background threads, and with
+<code>OTEL_TRACES_SAMPLER=always_on</code>, because of what the next
+table shows.</p>
+<p>The same three topics ran on Cloud Run twice, first with the
+OpenTelemetry default sampler and then with <code>always_on</code>:</p>
+<p><img src="https://raw.githubusercontent.com/xbill9/multi-agent-loop-gcp-otel/main/article/medium/img/devto-adk-otel-google-cloud-table-3.png"
+alt="Table: Topic, Research rounds, Orchestrator spans, default sampler, Research rounds, Orchestrator spans, always_on" /></p>
+<p>Cloud Run's front end traces at most one request every 10 seconds per
+instance and passes its decision on in <code>traceparent</code> (<a
+href="https://docs.cloud.google.com/run/docs/trace">Cloud Run
+tracing</a>). The default sampler, <code>parentbased_always_on</code>,
+follows the parent's decision. The front end's own spans show it. In the
+Curling run the front end traced the orchestrator's
+<code>/run_sse</code> request, and the orchestrator recorded 15 spans.
+In the other two it traced the session request and left
+<code>/run_sse</code> out, and the orchestrator recorded only its
+session span. The researcher, judge and content builder kept their spans
+in all three, each behind its own front end. <code>always_on</code>
+records every span whatever the header says.</p>
+<hr />
+<h4 id="step-6--use-the-deployed-app">Step 6 — Use the Deployed App</h4>
+<p>A course built from the deployed page in Chrome ("Knife sharpening
+basics") is one trace of 34 spans over 43.1 s, with 3 Gemini calls,
+3,850 input tokens and 5,395 output tokens. The spans come from six
+sources: the five services and Cloud Run's front end, whose request
+spans have no service name and carry
+<code>/component: AppServer</code>.</p>
+<p><img
+src="https://raw.githubusercontent.com/xbill9/multi-agent-loop-gcp-otel/main/docs/img/viewer-trace-cloudrun.jpg"
+alt="The viewer showing the knife-sharpening trace from Cloud Run: 43.1 s, 3 Gemini calls, 3,850 input and 5,395 output tokens, and the waterfall across the orchestrator, researcher, judge and content builder" /></p>
+<hr />
+<h4 id="the-options-for-seeing-it">The Options for Seeing It</h4>
+<p><strong>Cloud Trace explorer.</strong> Every trace, its waterfall and
+each span's attributes. <code>make demo</code> and the viewer print a
+direct link per trace.</p>
+<p><strong>Cloud Logging.</strong> The query
+<code>trace="&lt;id&gt;"</code> gives every line a run wrote, across
+services and log names.</p>
+<p><strong>A Cloud Monitoring dashboard.</strong>
+<code>make dashboard</code> creates or updates "ADK course creator
+(OpenTelemetry)" through the Monitoring API: Gemini input and output
+tokens per agent, agent runs, Gemini call latency at the 95th
+percentile, courses built, course duration at the median and the 95th
+percentile, and a logs panel on <code>adk-otel</code>. Each chart is a
+PromQL query, and the JSON is in
+<code>observe/dashboard.json</code>.</p>
+<p><strong><code>make trace</code> and <code>make demo</code>.</strong>
+The newest run, or a new one, read back from the Cloud Trace API and
+printed in the terminal.</p>
+<p><strong>A local viewer.</strong> <code>make viewer</code> serves a
+page on <code>localhost:8080</code> that runs a topic, then shows its
+waterfall, its log lines and the metric charts, read from the same three
+APIs with the same PromQL as the dashboard. Clicking a span shows its
+attributes and highlights its log lines. <code>--app</code> points it at
+the deployed web app.</p>
+<p><img
+src="https://raw.githubusercontent.com/xbill9/multi-agent-loop-gcp-otel/main/docs/img/viewer-logs-cloudrun.jpg"
+alt="The viewer&#39;s log table for the Cloud Run trace: each line&#39;s service, span id, log name and message" /></p>
+<p><img
+src="https://raw.githubusercontent.com/xbill9/multi-agent-loop-gcp-otel/main/docs/img/viewer-metrics.jpg"
+alt="The viewer&#39;s metric charts from Cloud Monitoring: tokens per agent, agent runs, Gemini latency, courses built and course duration" /></p>
+<hr />
+<h4 id="the-five-settings">The Five Settings</h4>
+<p><strong>1. <code>OTEL_TRACES_SAMPLER=always_on</code> on Cloud
+Run.</strong> Step 5 has the measurement: 1 orchestrator span with the
+default sampler in two runs of three, 12 to 17 with
+<code>always_on</code>. Every recorded span is billed by Cloud Trace, so
+a busy service may want a ratio sampler instead.</p>
+<p><strong>2. a2a-sdk's own tracing, off.</strong> a2a-sdk 1.3.1 traces
+its event queue. With
+<code>OTEL_INSTRUMENTATION_A2A_SDK_ENABLED=true</code>, a one-round
+local run had 237 spans, against 33 with it off:</p>
+<pre class="plaintext"><code>237 spans over 38.0 s, 3 Gemini calls, 1 research round(s)
+spans per service: content_builder 64, judge 64, orchestrator 40, researcher 65, web 4</code></pre>
+<p>The extra spans are calls such as
+<code>EventQueueSource.enqueue_event</code> and
+<code>_deliver_to_sink</code>, 14 of each per agent service. The httpx
+and FastAPI spans already show each A2A call, so
+<code>gcp_telemetry</code> sets the variable to <code>false</code>
+unless it is set.</p>
+<p><strong>3. Message content, off.</strong> By default the
+<code>gen_ai.client.inference.operation.details</code> entries carry
+tokens, finish reasons and the agent name.
+<code>OTEL_INSTRUMENTATION_GENAI_CAPTURE_MESSAGE_CONTENT=EVENT_ONLY</code>
+adds the prompts, the replies and the system instructions as entry
+labels:</p>
+<p><img src="https://raw.githubusercontent.com/xbill9/multi-agent-loop-gcp-otel/main/article/medium/img/devto-adk-otel-google-cloud-table-4.png"
+alt="Table: Setting, Entries, Bytes as JSON, Characters in gen_ai. labels" /></p>
+<p>Both runs made 5 Gemini calls. The prompts and replies then sit in
+Cloud Logging with the rest of the project's logs.</p>
+<p><strong>4. <code>cloud.region</code> when running off Google
+Cloud.</strong> <code>run_local.sh</code> sets
+<code>OTEL_RESOURCE_ATTRIBUTES=deployment.environment.name=local,cloud.region=us-central1</code>.
+With the region left out, every metric export from all four agent
+services failed:</p>
+<pre class="plaintext"><code>ERROR - http.py:221 - Failed to export metrics batch code: 400, reason: Bad Request</code></pre>
+<p>Traces and logs still arrived. On Cloud Run the resource detector
+supplies the region.</p>
+<p><strong>5. <code>--no-cpu-throttling</code> on Cloud Run.</strong>
+Under request-based billing the CPU is cut back once the response is
+sent, and the exporters' background threads wait for the next request.
+The flag keeps the CPU allocated, and the instance is billed for it (<a
+href="https://docs.cloud.google.com/run/docs/configuring/billing-settings">Cloud
+Run billing settings</a>). How many spans this app loses without it is
+untested here.</p>
+<hr />
+<h4 id="a-custom-attribute-what-the-content-builder-reads">A Custom
+Attribute: What the Content Builder Reads</h4>
+<p>ADK sends a remote agent the session history up to that agent's last
+reply. The content builder runs once, at the end, so it reads every
+research round and every verdict. The orchestrator measures that message
+and puts its size on its own <code>invoke_agent content_builder</code>
+span:</p>
+<pre class="python"><code>span = trace.get_current_span()
+span.set_attributes(sizes)
+Sourdough bread  builder.history=full builder.research_rounds=2
+                 builder.full.parts=9 builder.full.chars=11442
+                 builder.final.parts=5 builder.final.chars=5514</code></pre>
+<p>That Sourdough run on Cloud Run had two research rounds, and the
+content builder read 11,442 characters, 2,864 input tokens, where the
+last round alone comes to 5,514 characters. With
+<code>BUILDER_HISTORY=final</code> it gets only the request, the last
+research and the last verdict, and two-round input fell to 1,586 to
+1,803 tokens in eight live runs. A blind comparison by
+<code>gemini-3.1-pro-preview</code>, shown every research round,
+preferred the full-history course in 66 of 66 verdicts: the second round
+adds to the first, and the trimmed course loses the first round's
+basics. The experiment, its data and its script are in
+<code>experiments/builder-history/</code>.</p>
+<hr />
+<p>🔎 Tip: the metric's <code>job</code> label is the service name, so
+it reads <code>researcher</code> locally and
+<code>otel-researcher</code> or <code>otel-content-builder</code> on
+Cloud Run. The dashboard's queries match both with
+<code>job=~"(otel-)?(researcher|judge|content[-_]builder)"</code> and
+fold them into one <code>agent</code> label with
+<code>label_replace</code>, so each agent is one line wherever it
+ran.</p>
+<hr />
+<h4 id="compare-and-contrast-five-ways-to-see-one-run">Compare and
+Contrast: Five Ways to See One Run</h4>
+<p><img src="https://raw.githubusercontent.com/xbill9/multi-agent-loop-gcp-otel/main/article/medium/img/devto-adk-otel-google-cloud-table-5.png"
+alt="Table: Waterfall, Log lines, Metrics over time, Starts a run, Needs" /></p>
+<hr />
+<h4 id="so-which-one">So, Which One?</h4>
+<p>For a live demo, <code>make viewer</code>: one page runs the topic
+and then shows the trace, its log lines and the metrics, with no console
+sign-in. For day-to-day work the Cloud Trace explorer and Logs Explorer
+hold everything and keep it; the dashboard covers token use and latency
+over hours and days. <code>make demo</code> is the quickest check after
+a deploy.</p>
+<hr />
+<h4 id="summary">Summary</h4>
+<p>The goal of this article was to send a four-agent ADK app's traces,
+logs and metrics to Google Cloud with OpenTelemetry and show the ways to
+read them. The key to the solution was ADK's
+<code>--otel_to_cloud</code> export, joined across services by the httpx
+and FastAPI instrumentations. The results were:</p>
+<ul>
+<li>🟢 One Cloud Trace trace per course across five services, with every
+Gemini call's model and tokens, and <code>service.version</code> naming
+the package versions</li>
+<li>🟢 Every Python log line in Cloud Logging under its trace and span
+id; one Cloud Run course wrote 32 lines from four log names</li>
+<li>🟢 14 GenAI metrics in Cloud Monitoring, charted by one dashboard
+and a local viewer from the same PromQL</li>
+<li>⚠️ On Cloud Run the default sampler dropped the orchestrator's spans
+in two runs of three; <code>OTEL_TRACES_SAMPLER=always_on</code> fixed
+it</li>
+<li>⚠️ a2a-sdk's own tracing turns 33 spans into 237; it stays off</li>
+<li>⚠️ Capturing message content makes the GenAI log entries 8.35 times
+larger and puts prompts in the project's logs</li>
+<li>❌ Off Google Cloud, metrics need <code>cloud.region</code>, or
+every export fails with <code>400 Bad Request</code></li>
+</ul>
+<p>The runs used one Google Cloud project in <code>us-central1</code>,
+five Cloud Run services and one workstation, with
+<code>gemini-3-flash-preview</code> on Vertex AI, google-adk 2.16.1,
+google-genai 3.9.0, a2a-sdk 1.3.1 and opentelemetry-sdk 1.46.1. The
+Cloud Run images run Python 3.12 and the workstation Python 3.14.7. Each
+setting was compared on single runs of one topic, and the number of
+research rounds varies from run to run, so span counts are compared
+between runs with the same number of rounds. The dashboard was created
+and its queries checked through the Monitoring API; its charts were not
+opened in the console for this article. Every figure is in
+<code>article/evidence/</code>.</p>
+<p>The strategy for sending a multi-agent ADK app's telemetry to Google
+Cloud with OpenTelemetry was validated with an incremental step by step
+approach.</p>
+<hr />
+<h4 id="references">References</h4>
+<ul>
+<li>Repository: <a
+href="https://github.com/xbill9/multi-agent-loop-gcp-otel">https://github.com/xbill9/multi-agent-loop-gcp-otel</a></li>
+<li>The same app with Sentry: <a
+href="https://github.com/xbill9/multi-agent-loop-sentry">https://github.com/xbill9/multi-agent-loop-sentry</a></li>
+<li>ADK 2.x version of the codelab this builds on: <a
+href="https://github.com/xbill9/multi-agent-loop">https://github.com/xbill9/multi-agent-loop</a></li>
+<li>Original codelab: <a
+href="https://codelabs.developers.google.com/codelabs/production-ready-ai-roadshow/1-building-a-multi-agent-system/building-a-multi-agent-system">https://codelabs.developers.google.com/codelabs/production-ready-ai-roadshow/1-building-a-multi-agent-system/building-a-multi-agent-system</a></li>
+<li>Cloud Run tracing and its sampling rate: <a
+href="https://docs.cloud.google.com/run/docs/trace">https://docs.cloud.google.com/run/docs/trace</a></li>
+<li>Cloud Trace sampling: <a
+href="https://docs.cloud.google.com/trace/docs/trace-sampling">https://docs.cloud.google.com/trace/docs/trace-sampling</a></li>
+<li>Cloud Run billing settings and CPU allocation: <a
+href="https://docs.cloud.google.com/run/docs/configuring/billing-settings">https://docs.cloud.google.com/run/docs/configuring/billing-settings</a></li>
+<li>PromQL variables in Cloud Monitoring dashboards: <a
+href="https://docs.cloud.google.com/monitoring/dashboards/filter-permanent">https://docs.cloud.google.com/monitoring/dashboards/filter-permanent</a></li>
+<li>OpenTelemetry SDK environment variables: <a
+href="https://opentelemetry.io/docs/specs/otel/configuration/sdk-environment-variables/">https://opentelemetry.io/docs/specs/otel/configuration/sdk-environment-variables/</a></li>
+<li>Agent Development Kit: <a
+href="https://github.com/google/adk-python">https://github.com/google/adk-python</a></li>
+</ul>
+</body>
+</html>
