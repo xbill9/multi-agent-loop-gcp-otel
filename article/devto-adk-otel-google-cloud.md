@@ -236,8 +236,8 @@ That Sourdough run on Cloud Run had two research rounds, and the content builder
 | Cloud Trace explorer | 🥇 best | linked | ❌ no | ❌ no | Console access |
 | Logs Explorer | ❌ no | 🥇 every log name | ❌ no | ❌ no | Console access |
 | Monitoring dashboard | ❌ no | `adk-otel` panel | 🥇 best | ❌ no | `make dashboard` once |
-| `make demo` | text | 🥈 good | ❌ no | 🥇 best | A terminal |
-| `make viewer` | 🥈 good | 🥈 per span | 🥈 same queries | 🥇 best | `localhost:8080` |
+| `make demo` | text | 🥈 good | ❌ no | 🥇 yes | A terminal |
+| `make viewer` | 🥈 good | 🥈 per span | 🥈 same queries | 🥇 yes | `localhost:8080` |
 
 ---
 
